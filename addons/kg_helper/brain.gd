@@ -1,6 +1,7 @@
 @tool
 extends RefCounted
 
+const Json := preload("quiet_json.gd")
 const L := preload("l10n.gd")
 # The AI tool that answers when the course page isn't running: it finds the tool, checks it, asks it,
 # and reads its answer. Each tool is its own adapter script (claude.gd, codex.gd, copilot.gd).
@@ -21,7 +22,7 @@ const PROBLEMS := {
 	"billing": "%s reports a billing problem with your account. Check your plan on its website.",
 }
 
-const DISCLOSURE := "To answer, Knochengeist runs the AI tool you picked in Settings, {tool}, on this computer.\n\n{goes_to} It sends:\n• your question\n• the open scene's file name and the selected node\n• the names of what's on your screen in Godot: buttons, nodes in the Scene dock, files and folders in lists, Inspector properties and hints in text boxes\n• during a walk-through, what you clicked and typed in the boxes it pointed at\n• when you ask about something you right-clicked: its name, or the code you selected\n• in a follow-up, your last few questions and answers in that conversation\n• when your question names something in Godot, its reference pages from your own Godot\n• when you ask about an error from your game: its text and the script lines around it\n\nIt never sends your password or sign-in, and it sends nothing else.\n\nSeparately, once a day it asks GitHub whether a newer helper is out (turn that off in Settings), and once per Godot version it downloads Godot's manual from GitHub."
+const DISCLOSURE := "To answer, Knochengeist runs the AI tool you picked in Settings, {tool}, on this computer.\n\n{goes_to} It sends:\n• your question\n• the open scene's file name and the selected node\n• the names of what's on your screen in Godot: buttons, nodes in the Scene dock, files and folders in lists, Inspector properties, hints in text boxes, and the choices in a menu that is open\n• during a walk-through, what you clicked and typed in the boxes it pointed at\n• when you ask about something you right-clicked: its name, or the code you selected\n• in a follow-up, your last few questions and answers in that conversation\n• when your question names something in Godot, its reference pages from your own Godot\n• when you ask about an error from your game: its text and the script lines around it\n\nIt never sends your password or sign-in, and it sends nothing else.\n\nSeparately, once a day it asks GitHub whether a newer helper is out (turn that off in Settings), and once per Godot version it downloads Godot's manual from GitHub."
 const GOES_TO := "Each question goes to {company}, with your account."
 const GOES_TO_SOURCE := "Each question goes to {source}, with your key, and on to the model's maker, {maker}."
 const GOES_TO_ADDRESS := "Each question goes to {source}."
@@ -286,6 +287,12 @@ static func other_source() -> String:
 	return "" if from == "" or Sources.is_claude(from) else from
 
 
+## What the picked source still lacks before a question can go out: "no_key", "no_address" or "".
+static func source_gap() -> String:
+	var from := other_source()
+	return "" if from == "" else Sources.missing(from, Keys.read(Sources.key_name(from)) if Sources.needs_key(from) else "")
+
+
 ## The name of what answers, as he picked it: OpenRouter for another source, else the tool.
 static func shown_name() -> String:
 	return Sources.name(other_source()) if other_source() != "" else tool_name()
@@ -521,8 +528,7 @@ func ask(system: String, prompt: String) -> void:
 		return
 	file.store_string(system)
 	file.close()
-	var from := other_source()
-	var lacking := "" if from == "" else Sources.missing(from, Keys.read(Sources.key_name(from)) if Sources.needs_key(from) else "")
+	var lacking := source_gap()
 	if lacking != "":
 		_finish.call_deferred(lacking, question)
 		return
@@ -684,7 +690,7 @@ func _read() -> void:
 
 
 func _line(raw: String) -> void:
-	var event = JSON.parse_string(raw)
+	var event = Json.read(raw)
 	if not (event is Dictionary) or not adapter().read(self, event):
 		if unknown_lines.length() < UNKNOWN_KEPT:
 			unknown_lines += raw.left(UNKNOWN_KEPT) + "\n"

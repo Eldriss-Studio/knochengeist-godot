@@ -16,7 +16,10 @@ const LINES := {
 	"signed_out": "Not signed in to %s",
 	"not_there": "%s isn't at the file you chose",
 	"wont_start": "%s won't start",
+	"no_key": "No %s key saved",
+	"no_address": "No address saved",
 }
+const NAMES_THE_SOURCE := ["ready", "no_key"]     # these lines name what answers (OpenRouter), not the tool that runs it
 const SHORT_PATH := 40
 const RECENT := 5
 const RECENT_CHARS := 50
@@ -83,8 +86,9 @@ static func short_path(path: String) -> String:
 
 ## The line that says what's answering. `tool_name` names another tool than the one in use (Settings).
 static func state(course_up: bool, claude: String, tool_name := "") -> String:
-	var named := tool_name if tool_name != "" else (Brain.shown_name() if claude == "ready" else Brain.tool_name())
-	return L.t("Using the course page") if course_up else L.t(LINES.get(claude, LINES["checking"])) % named
+	var named := tool_name if tool_name != "" else (Brain.shown_name() if claude in NAMES_THE_SOURCE else Brain.tool_name())
+	var line: String = L.t(LINES.get(claude, LINES["checking"]))
+	return L.t("Using the course page") if course_up else (line % named if line.contains("%s") else line)
 
 
 static func can_answer(course_up: bool, claude: String) -> bool:

@@ -6,6 +6,7 @@ extends RefCounted
 # free way to check sign-in, so the first question finds out. It answers all at once, and reports no
 # plan usage.
 
+const Json := preload("quiet_json.gd")
 const Finder := preload("finder.gd")
 
 const ID := "copilot"
@@ -90,7 +91,7 @@ static func _his_config() -> Dictionary:
 	for line in FileAccess.get_file_as_string(his_home.path_join("config.json")).split("\n"):
 		if not line.strip_edges().begins_with("//"):
 			lines.append(line)
-	var parsed = JSON.parse_string("\n".join(lines))
+	var parsed = Json.read("\n".join(lines))
 	return parsed if parsed is Dictionary else {}
 
 

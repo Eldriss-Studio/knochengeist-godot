@@ -1,8 +1,11 @@
 @tool
 extends RefCounted
+
 # The answers the ghost gave in this project, with whether he said it helped and how each walk ended.
 # Kept only in the project's user data folder, never sent: he can choose to include the ones that
 # didn't help when he copies debug info for a report.
+
+const Json := preload("quiet_json.gd")
 
 const KEPT := 200
 
@@ -72,7 +75,7 @@ func _read() -> Array:
 	if not FileAccess.file_exists(path()):
 		return out
 	for line in FileAccess.get_file_as_string(path()).split("\n", false):
-		var record = JSON.parse_string(line)
+		var record = Json.read(line)
 		if record is Dictionary:
 			out.append(record)
 	return out

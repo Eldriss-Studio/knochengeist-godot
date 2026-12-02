@@ -5,6 +5,7 @@ extends RefCounted
 # Ollama or LM Studio). Claude Code takes the address, key and model only from its environment, so
 # each question gets them for its own run and nothing is saved in Claude Code's settings.
 
+const Json := preload("quiet_json.gd")
 const L := preload("l10n.gd")
 
 const SETTING := "knochengeist/source"
@@ -148,7 +149,7 @@ static func known_models(id: String) -> Array:
 
 static func read_models(id: String, body: String) -> Array:
 	var where = ALL[id].get("models")
-	var said = JSON.parse_string(body)
+	var said = Json.read(body)
 	var names: Array = []
 	if not where is Dictionary or not said is Dictionary or not said.get(where["list"]) is Array:
 		return names

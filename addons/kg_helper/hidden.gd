@@ -18,6 +18,8 @@ const SECTION := "section"
 static func way_in(id: String) -> Dictionary:
 	var found := _menu(id)
 	if found.is_empty():
+		found = _choice(id)
+	if found.is_empty():
 		found = _tab(id)
 	if found.is_empty():
 		found = _hiding(id)
@@ -37,6 +39,7 @@ static func into_view(thing: Control) -> void:
 static func show(way: Dictionary) -> void:
 	if way.get("kind") == ITEM:
 		(way["menu"] as PopupMenu).set_focused_item(way["index"])      # lit up the way the keys would light it
+		(way["menu"] as PopupMenu).scroll_to_item(way["index"])        # a long dropdown: brought into sight
 	elif way.get("kind") == SECTION:
 		into_view(way["section"])
 
@@ -68,6 +71,44 @@ static func _menu(id: String) -> Dictionary:
 					return way.merged({"kind": ITEM, "name": popup.get_item_text(j), "place": func(): return Rect2(popup.position, popup.size) if popup.visible else null})
 				return way.merged({"kind": MENU, "place": _title_place(bar, i)})
 	return {}
+
+
+# A choice in a menu that's open now, outside the menu bar: a shape in the Mesh property's dropdown, an
+# entry in a right-click menu. A step can't know what kind of thing a dropdown's choice is, so its name
+# decides ("item:CapsuleMesh", "button:CapsuleMesh"), and a step may say "New CapsuleMesh" where the
+# dropdown says "CapsuleMesh" under a "New" heading. An entry that only opens another menu is no choice.
+static func _choice(id: String) -> Dictionary:
+	var kind := id.get_slice(":", 0)
+	if kind in ["prop", "row", "field", "tab"]:
+		return {}
+	var named := id.substr(id.rfind(">") + 1) if kind == "menu" else id.substr(id.find(":") + 1)
+	for wanted in [named, _without_new(named)]:
+		for found in Screen.open_menus():
+			var popup := found as PopupMenu
+			for j in popup.item_count:
+				if popup.is_item_separator(j) or popup.is_item_disabled(j) or popup.get_item_submenu_node(j) != null or not _same(popup.get_item_text(j), wanted):
+					continue
+				return {"kind": ITEM, "choice": true, "menu": popup, "item": popup.get_item_id(j), "index": j, "name": popup.get_item_text(j), "place": _menu_place(popup)}
+	return {}
+
+
+static func _without_new(name: String) -> String:
+	var tidy := name.strip_edges()
+	return tidy.substr(4) if tidy.to_lower().begins_with("new ") else tidy
+
+
+# Where an open menu is, as the editor's window sees it: a menu that is a window of its own says where
+# it is on the whole screen.
+static func _menu_place(popup: PopupMenu) -> Callable:
+	var ref := weakref(popup)
+	return func():
+		var p := ref.get_ref() as PopupMenu
+		if p == null or not p.visible:
+			return null
+		var at := Vector2(p.position)
+		if not p.is_embedded():
+			at -= Vector2(EditorInterface.get_base_control().get_window().position)
+		return Rect2(at, p.size)
 
 
 # The menu bar draws its titles itself and has no rect for them: each is its text plus its box's

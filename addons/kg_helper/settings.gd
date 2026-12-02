@@ -14,6 +14,8 @@ const QUIET := Color(1, 1, 1, 0.7)
 const CANDLE := Color("e3b44a")
 const UNCHECKED_SIGN_IN := "%s is installed. Your first question checks that you're signed in."
 const SOURCE_READY := "%s is installed. Questions go to %s."
+const SOURCE_LACKS := {"no_key": "Add your %s key to finish", "no_address": "Add the address to finish"}
+const SAVED_LACKING := {"no_key": "No %s key saved. Questions won't be answered until you add it.", "no_address": "No address saved. Questions won't be answered until you add it."}
 const SOURCE_NEEDS_NO_SIGN_IN := ["ready", "signed_out"]     # Claude Code's own sign-in doesn't matter for another source
 const STATUS_WORDS := {"ready": "Signed in to %s", "signed_out": "Not signed in to %s", "checking": "Checking %s…"}
 const EFFORT_NAMES := {
@@ -75,6 +77,7 @@ var pick: EditorFileDialog
 var s := 1.0
 signal sign_in(tool: GDScript)
 signal install(tool: GDScript)
+signal saved_lacking(why: String)     # saved while its source still lacks a key or an address
 
 
 func _init(brain = null, claude_state := "", docs = null) -> void:
@@ -230,13 +233,14 @@ func _show_status() -> void:
 		text = L.t(UNCHECKED_SIGN_IN)
 	text = text % tool_name if text != "" else Menu.state(false, state, tool_name)
 	if _other_source() and state in SOURCE_NEEDS_NO_SIGN_IN:
-		state = "ready"
-		text = L.t(SOURCE_READY) % [tool_name, Sources.name(picked_source)]
+		var gap := _source_gap()
+		state = "ready" if gap == "" else gap
+		text = L.t(SOURCE_READY) % [tool_name, Sources.name(picked_source)] if gap == "" else _lacking(SOURCE_LACKS, gap)
 		lines = PackedStringArray()
 	var row := HBoxContainer.new()
-	var icon := TextureRect.new()
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	if state != "checking":
+		var icon := TextureRect.new()          # made only when shown: a node never added to the tree is never freed
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		icon.texture = EditorInterface.get_editor_theme().get_icon("StatusSuccess" if state == "ready" else "StatusWarning", "EditorIcons")
 		row.add_child(icon)
 	var status := Label.new()
@@ -300,7 +304,8 @@ func _show_model() -> void:
 	effort_list.tooltip_text = L.t("Lower effort answers sooner. Higher effort thinks longer before it answers.")
 	for level in picked.EFFORTS:
 		effort_list.add_item(L.t(EFFORT_NAMES.get(level, level.capitalize())))
-	effort_list.select(maxi(0, picked.EFFORTS.find(Brain.saved_setting(picked.EFFORT_SETTING))))
+	if not picked.EFFORTS.is_empty():
+		effort_list.select(maxi(0, picked.EFFORTS.find(Brain.saved_setting(picked.EFFORT_SETTING))))
 	call_deferred("_fit")
 
 # Another source's models: the ones it offers without asking and the saved one, then Another model…; then
@@ -319,6 +324,9 @@ func _show_source_models() -> void:
 
 func _ask_for_models(url: String) -> void:
 	if url == "":
+		return
+	if not is_inside_tree():               # Settings fills itself before it is shown, and a request can only start in the tree
+		ready.connect(_ask_for_models.bind(url), CONNECT_ONE_SHOT)
 		return
 	if model_fetch == null:
 		model_fetch = HTTPRequest.new()
@@ -393,7 +401,12 @@ func _source_section(box: VBoxContainer) -> void:
 	remove_key.text = L.t("Remove key")
 	remove_key.pressed.connect(func():
 		Keys.remove(Sources.key_name(picked_source))
-		_show_source())
+		_show_source()
+		_show_status()
+		if brain_ref:
+			brain_ref.check())          # the key is gone at once, Save or not: the ghost must stop looking ready
+	key_box.text_changed.connect(func(_typed: String): _show_status())
+	address_box.text_changed.connect(func(_typed: String): _show_status())
 	key_row.add_child(remove_key)
 	source_box.add_child(key_row)
 	key_note = _quiet("")
@@ -405,6 +418,22 @@ func _source_section(box: VBoxContainer) -> void:
 
 func _other_source() -> bool:
 	return picked == Brain.Claude and not Sources.is_claude(picked_source)
+
+
+## What the source picked here still lacks, counting what he has typed but not saved yet.
+func _source_gap() -> String:
+	if not _other_source():
+		return ""
+	if Sources.typed_address(picked_source) and address_box.text.strip_edges() == "":
+		return "no_address"
+	if not Sources.needs_key(picked_source) or key_box.text.strip_edges() != "":
+		return ""
+	return "no_key" if Keys.read(Sources.key_name(picked_source)) == "" else ""
+
+
+func _lacking(words: Dictionary, gap: String) -> String:
+	var line: String = L.t(words[gap])
+	return line % Sources.name(picked_source) if line.contains("%s") else line
 
 
 func _show_source() -> void:
@@ -497,6 +526,9 @@ func _save() -> void:
 			var why := Keys.save(Sources.key_name(picked_source), key)
 			if why != "":
 				EditorInterface.get_editor_toaster().push_toast(why, EditorToaster.SEVERITY_WARNING)
+		var gap := _source_gap()           # after the save: a key that couldn't be kept is still missing
+		if gap != "":
+			saved_lacking.emit(_lacking(SAVED_LACKING, gap))
 	if not picked.EFFORTS.is_empty():
 		settings.set_setting(picked.EFFORT_SETTING, picked.EFFORTS[effort_list.selected])
 	settings.set_setting(Brain.TOOL_SETTING, picked.ID)

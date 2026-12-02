@@ -1,6 +1,7 @@
 @tool
 extends Node
 
+const Json := preload("quiet_json.gd")
 const L := preload("l10n.gd")
 # Finds a newer helper on its public repo's releases, and installs it: the whole folder replaced at once.
 
@@ -69,7 +70,7 @@ func _answered(result: int, code: int, _headers: PackedStringArray, body: Packed
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
 		Brain.log_line("Couldn't check for updates (result %d, HTTP %d)." % [result, code])
 		return
-	var latest = JSON.parse_string(body.get_string_from_utf8())
+	var latest = Json.read(body.get_string_from_utf8())
 	if not latest is Dictionary or not str(latest.get("tag_name", "")).begins_with(TAG):
 		Brain.log_line("The update check got something that isn't a helper release.")
 		return

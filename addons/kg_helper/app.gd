@@ -1,10 +1,13 @@
 @tool
 extends Node
+
 # The link to the course app, over plain HTTP: a POST of what's on screen whenever that changes (and
 # every few seconds, so the app knows it's still here), and one GET held open, waiting for a point.
 # When the app isn't running, it knocks on its port every 2 seconds with a plain TCP connection, which
 # fails quietly: an HTTP request would print an error in his Output panel each time. The app's side is
 # course/src/lib/server/godot-link.ts.
+
+const Json := preload("quiet_json.gd")
 
 signal went(up: bool)                 # the course app answered, or stopped answering
 signal refused                        # the app speaks another contract version
@@ -55,7 +58,7 @@ func _init(app_url: String, project_dir: String, speaks: int) -> void:
 	hello_req = _request(HELLO_TIMEOUT_S, _hello_came)
 	point_req = _request(POINT_TIMEOUT_S, _point_came)
 	next_req = _request(NEXT_TIMEOUT_S, func(result: int, code: int, _h: PackedStringArray, body: PackedByteArray):
-		next_came.emit(result, code, JSON.parse_string(body.get_string_from_utf8())))
+		next_came.emit(result, code, Json.read(body.get_string_from_utf8())))
 	tell_req = _request(0.0, Callable())
 
 
@@ -146,7 +149,7 @@ func _point_came(result: int, code: int, _headers: PackedStringArray, body: Pack
 		_gone()
 		return
 	retry_in = 0.0
-	var answer = JSON.parse_string(body.get_string_from_utf8())
+	var answer = Json.read(body.get_string_from_utf8())
 	if answer is Dictionary and answer.get("target") is String:
 		pointed.emit(answer)
 

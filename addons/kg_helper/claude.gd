@@ -3,6 +3,7 @@ extends RefCounted
 # Claude Code, for people whose AI plan is Claude: where it is, how it's checked, how a question is
 # asked, and how its stream-json answer reads. The brain asks whichever tool is picked the same way.
 
+const Json := preload("quiet_json.gd")
 const Finder := preload("finder.gd")
 const Sources := preload("sources.gd")
 const Keys := preload("keys.gd")
@@ -73,7 +74,7 @@ static func check_state(brain, exit_code: int, said: String, _also: String) -> S
 		brain.auth_method = ""
 		brain.plan_name = ""
 		return "ready"
-	var status = JSON.parse_string(said)
+	var status = Json.read(said)
 	brain.auth_method = str(status.get("authMethod", "")) if status is Dictionary else ""
 	brain.plan_name = _plan_name(status) if status is Dictionary else ""
 	var says_signed_out: bool = status is Dictionary and status.get("loggedIn") == false

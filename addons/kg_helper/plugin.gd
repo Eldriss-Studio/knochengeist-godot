@@ -1,6 +1,7 @@
 @tool
 extends EditorPlugin
 
+const Json := preload("quiet_json.gd")
 const L := preload("l10n.gd")
 # The Knochengeist helper (#44). Tells the course app what this editor shows, the things on screen
 # Stuck? may name (buttons, scene tree rows, inspector properties), and points at the one it names
@@ -42,6 +43,7 @@ const Walk := preload("walk.gd")
 const Hidden := preload("hidden.gd")
 const System := preload("system.gd")
 const CHECK_UPDATES_AFTER_S := 5.0
+const SAVED_LACKING_S := 10.0
 # Where right-click offers "Ask the ghost about this". The Inspector's spot came in Godot 4.7, so on 4.6 it's left out.
 static func slots() -> Array:
 	var found := [EditorContextMenuPlugin.CONTEXT_SLOT_SCENE_TREE, EditorContextMenuPlugin.CONTEXT_SLOT_FILESYSTEM, EditorContextMenuPlugin.CONTEXT_SLOT_SCRIPT_EDITOR_CODE]
@@ -66,7 +68,8 @@ var dot: Control
 var menu: PopupMenu
 var tools_menu: PopupMenu
 var course_shown := false
-var claude_state := "checking"
+var claude_state := "checking"     # whether a question can be answered: the tool's state, or what its source still lacks
+var tool_state := "checking"       # the AI tool's own state, as its check found it
 var claude_path := ""
 var consent_window: ConfirmationDialog
 var hello_planned := false
@@ -336,7 +339,9 @@ func _show_up(up: bool) -> void:
 
 
 func _claude_checked(state: String, path: String) -> void:
-	claude_state = state
+	tool_state = state
+	var gap := Brain.source_gap() if state in Settings.SOURCE_NEEDS_NO_SIGN_IN else ""
+	claude_state = gap if gap != "" else state
 	claude_path = path
 	_show_up(course_shown)
 	if state != "checking" and docs:
@@ -348,7 +353,7 @@ func _claude_checked(state: String, path: String) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_IN and brain and claude_state not in ["checking", "ready"]:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN and brain and tool_state not in ["checking", "ready"]:
 		brain.check()
 
 
@@ -359,10 +364,11 @@ func _chose(id: int) -> void:
 		Menu.EXPLAIN_ERROR:
 			_explain_error()
 		Menu.SETTINGS:
-			var settings := Settings.new(brain, claude_state, docs)
+			var settings := Settings.new(brain, tool_state, docs)
 			settings.sign_in.connect(_sign_in)
 			settings.install.connect(_install)
 			settings.confirmed.connect(brain.check)
+			settings.saved_lacking.connect(func(why: String): _note(why, SAVED_LACKING_S))
 			EditorInterface.popup_dialog_centered(_closes_itself(settings))
 		Menu.INSTALL:
 			_install()
@@ -631,12 +637,11 @@ func _say_hello() -> void:
 	if Menu.can_answer(course_shown, claude_state):
 		hello.say(L.t("[b]I'm here.[/b] Press %s to ask me anything about Godot, and I'll show you where to click.") % Menu.ask_keys(), 260.0)
 	else:
-		hello.say(L.t("[b]I'm here[/b], but there's a problem: %s. Click the ghost above to fix it.") % Menu.state(course_shown, claude_state).to_lower().replace(Brain.tool_name().to_lower(), Brain.tool_name()), 260.0)
+		hello.say(L.t("[b]I'm here[/b], but there's a problem: %s. Click the ghost above to fix it.") % Menu.state(course_shown, claude_state).to_lower().replace(Brain.tool_name().to_lower(), Brain.tool_name()).replace(Brain.shown_name().to_lower(), Brain.shown_name()), 260.0)
 	var base := EditorInterface.get_base_control()
 	base.add_child(hello)
 	hello.position = _under_button(hello)
-	var gone := hello
-	get_tree().create_timer(9.0).timeout.connect(func(): if is_instance_valid(gone): gone.queue_free())
+	_free_later(hello, 9.0)
 
 
 func _process(delta: float) -> void:
@@ -696,8 +701,16 @@ func _note(text: String, seconds: float, working := false) -> void:
 		note.say(text, 250.0)
 	EditorInterface.get_base_control().add_child(note)
 	note.position = _under_button(note)
-	var gone := note
-	get_tree().create_timer(seconds).timeout.connect(func(): if is_instance_valid(gone): gone.queue_free())
+	_free_later(note, seconds)
+
+
+# Frees a card after a while, unless something freed it sooner. The timer keeps the card's id, not the
+# card: Godot prints an error when it calls a function that captured a node freed since.
+func _free_later(card: Node, seconds: float) -> void:
+	var id := card.get_instance_id()
+	get_tree().create_timer(seconds).timeout.connect(func():
+		if is_instance_id_valid(id):
+			instance_from_id(id).queue_free())
 
 
 # Where a card goes: under the helper's button, kept on screen.
@@ -860,7 +873,7 @@ func _ask(said: String) -> void:
 
 # One line of the answer: { say } is the next words, anything else is its last line.
 func _answer_line(text: String) -> void:
-	var message = JSON.parse_string(text)
+	var message = Json.read(text)
 	if not (message is Dictionary):
 		return
 	if not (message.get("say") is String):

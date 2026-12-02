@@ -9,6 +9,7 @@ var labels := {}                 # target id -> what to call it
 var wins := {}                   # target id -> the window it's in
 var fields := {}                 # target id -> its text field (a weak reference)
 var nodes := {}                  # target id -> the control or tree it's in (a weak reference)
+const MOST_CHOICES := 60
 
 
 # The window he's working in: a dialog when one is open (Create New Node, a file dialog), else the editor.
@@ -38,6 +39,26 @@ static func _own_windows(main: Window) -> Array:
 		if w is Window and w != main:
 			found.append(w)
 	return found
+
+
+## The menus open now, other than the menu bar's and the helper's own: a property's dropdown in the
+## Inspector, a right-click menu. Each is a window of its own, or drawn inside the editor's.
+static func open_menus() -> Array:
+	var main := EditorInterface.get_base_control().get_window()
+	var found := []
+	for w in main.get_embedded_subwindows() + _own_windows(main):
+		if w is PopupMenu and (w as PopupMenu).visible and not _bar_or_helper_menu(w):
+			found.append(w)
+	return found
+
+
+static func _bar_or_helper_menu(menu: Node) -> bool:
+	var up := menu.get_parent()
+	while up:
+		if up is MenuBar or (up.get_script() and str(up.get_script().resource_path).contains("/kg_helper/")):
+			return true
+		up = up.get_parent()
+	return false
 
 
 ## Reads the screen now, leaving out the helper's own button and card.
@@ -103,6 +124,19 @@ func read(project: String, own_button: Control, ask_box: Control) -> Dictionary:
 		if here.call(prop):
 			var label := prop.label if prop.label != "" else str(prop.get_edited_property())
 			_add(targets, "prop:" + str(prop.get_edited_property()), "the %s property in the Inspector" % label, _control_place(prop), front, prop)
+	# A dropdown or right-click menu that is open: its choices by name, so a next click can name one.
+	# They get no place of their own: the walk finds a choice through hidden.gd, which lights it in its menu.
+	var choices := 0
+	for menu in open_menus():
+		var popup := menu as PopupMenu
+		for i in popup.item_count:
+			var choice := popup.get_item_text(i).strip_edges().replace("]", ")")
+			var id := "item:" + choice
+			if choice == "" or choices >= MOST_CHOICES or labels.has(id) or popup.is_item_separator(i) or popup.is_item_disabled(i) or popup.get_item_submenu_node(i) != null:
+				continue
+			choices += 1
+			labels[id] = "\"%s\" in the open menu" % choice
+			targets.append({"id": id, "label": labels[id]})
 	var scene := EditorInterface.get_edited_scene_root()
 	var selected := EditorInterface.get_selection().get_selected_nodes()
 	return {

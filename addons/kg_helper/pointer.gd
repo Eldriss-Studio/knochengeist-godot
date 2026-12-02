@@ -34,6 +34,7 @@ var ring_box: Control            # where the ring is, as a control: what a scree
 var target: WeakRef
 var row := ""
 var handed := false
+var key_button: WeakRef           # a ringed property's own button (its slot, its list of choices): Enter presses it
 var ring_a := PackedVector2Array()
 var ring_b := PackedVector2Array()
 
@@ -97,6 +98,10 @@ func _let_go() -> void:
 	var thing := _ringed()
 	if thing is BaseButton and (thing as BaseButton).pressed.is_connected(_pressed):
 		(thing as BaseButton).pressed.disconnect(_pressed)
+	var button := key_button.get_ref() as BaseButton if key_button else null
+	if button and button.pressed.is_connected(_pressed):
+		button.pressed.disconnect(_pressed)
+	key_button = null
 
 
 # A button pressed while it's ringed: by a click it already ended in _input, so this is a key.
@@ -124,12 +129,16 @@ func _hand_keyboard() -> void:
 			(thing as Tree).scroll_to_item(item)
 		return
 	var takes := thing
-	if thing.focus_mode == Control.FOCUS_NONE:          # an Inspector property: its own editor takes the keys
+	if not thing.focus_mode in [Control.FOCUS_ALL, Control.FOCUS_CLICK]:      # an Inspector property (no keyboard of its own, or only for a screen reader): its own editor takes the keys
 		for c in thing.find_children("*", "Control", true, false):
 			if (c as Control).focus_mode == Control.FOCUS_ALL and (c as Control).is_visible_in_tree():
 				takes = c
 				break
-	takes.grab_focus()
+		if takes is BaseButton:                         # Enter presses it (the slot opens its list), and that is the step
+			key_button = weakref(takes)
+			(takes as BaseButton).pressed.connect(_pressed)
+	if takes.focus_mode in [Control.FOCUS_ALL, Control.FOCUS_CLICK]:      # any other control takes no keyboard focus, and Godot warns when asked
+		takes.grab_focus()
 	if thing is BaseButton:
 		(thing as BaseButton).pressed.connect(_pressed)
 
@@ -206,6 +215,8 @@ func _input(event: InputEvent) -> void:
 		# doesn't make the thing before the walk's own Create step
 		var has := get_viewport().gui_get_focus_owner()
 		var thing := _ringed()
+		if key_button and has == key_button.get_ref():
+			return                    # the property's own button: the key presses it, and its press does the step
 		if thing and has and (has == thing or thing.is_ancestor_of(has)):
 			get_viewport().set_input_as_handled()
 			stop(true, false, false, true)

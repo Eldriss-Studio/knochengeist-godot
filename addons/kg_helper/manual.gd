@@ -1,6 +1,7 @@
 @tool
 extends Node
 
+const Json := preload("quiet_json.gd")
 const L := preload("l10n.gd")
 # Godot's manual (the how-to pages, not the class reference) for the Godot that's running: built
 # nightly from godot-docs into the public repo's releases, downloaded once per minor version, checked
@@ -56,7 +57,8 @@ func start() -> void:
 		return
 	_set_state("fetching")
 	var given := OS.get_environment("KG_HELPER_MANUAL_URL")
-	if asking.request((given if given != "" else RELEASE) % minor, ["User-Agent: knochengeist-helper", "Accept: application/vnd.github+json"]) != OK:
+	var address := given if given != "" else RELEASE
+	if asking.request(address % minor if address.contains("%s") else address, ["User-Agent: knochengeist-helper", "Accept: application/vnd.github+json"]) != OK:
 		_fail("failed", "Manual for Godot %s: couldn't ask GitHub." % minor)
 
 
@@ -64,7 +66,7 @@ func _released(result: int, code: int, _headers: PackedStringArray, body: Packed
 	if result == HTTPRequest.RESULT_SUCCESS and code == 404:
 		_fail("not out", "Manual for Godot %s: no release yet." % minor)
 		return
-	var release = JSON.parse_string(body.get_string_from_utf8()) if result == HTTPRequest.RESULT_SUCCESS and code == 200 else null
+	var release = Json.read(body.get_string_from_utf8()) if result == HTTPRequest.RESULT_SUCCESS and code == 200 else null
 	var asset := {}
 	if release is Dictionary and release.get("assets") is Array:
 		for found in release["assets"]:
@@ -105,7 +107,7 @@ func _load() -> void:
 # On a worker thread.
 func _read() -> void:
 	var packed := FileAccess.get_file_as_bytes(path())
-	var whole = JSON.parse_string(packed.decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP).get_string_from_utf8()) if packed.size() > 0 else null
+	var whole = Json.read(packed.decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP).get_string_from_utf8()) if packed.size() > 0 else null
 	if not whole is Dictionary or not whole.get("passages") is Array:
 		return
 	passages = whole["passages"]

@@ -99,6 +99,12 @@ msgstr ""
 msgid "About Knochengeist"
 msgstr ""
 
+msgid "Add the address to finish"
+msgstr ""
+
+msgid "Add your %s key to finish"
+msgstr ""
+
 msgid "Address"
 msgstr ""
 
@@ -420,6 +426,18 @@ msgstr ""
 msgid "No"
 msgstr ""
 
+msgid "No %s key saved"
+msgstr ""
+
+msgid "No %s key saved. Questions won't be answered until you add it."
+msgstr ""
+
+msgid "No address saved"
+msgstr ""
+
+msgid "No address saved. Questions won't be answered until you add it."
+msgstr ""
+
 msgid "No, this didn't help"
 msgstr ""
 
@@ -636,7 +654,7 @@ msgstr ""
 msgid "This week"
 msgstr ""
 
-msgid "To answer, Knochengeist runs the AI tool you picked in Settings, {tool}, on this computer.\n\n{goes_to} It sends:\n• your question\n• the open scene's file name and the selected node\n• the names of what's on your screen in Godot: buttons, nodes in the Scene dock, files and folders in lists, Inspector properties and hints in text boxes\n• during a walk-through, what you clicked and typed in the boxes it pointed at\n• when you ask about something you right-clicked: its name, or the code you selected\n• in a follow-up, your last few questions and answers in that conversation\n• when your question names something in Godot, its reference pages from your own Godot\n• when you ask about an error from your game: its text and the script lines around it\n\nIt never sends your password or sign-in, and it sends nothing else.\n\nSeparately, once a day it asks GitHub whether a newer helper is out (turn that off in Settings), and once per Godot version it downloads Godot's manual from GitHub."
+msgid "To answer, Knochengeist runs the AI tool you picked in Settings, {tool}, on this computer.\n\n{goes_to} It sends:\n• your question\n• the open scene's file name and the selected node\n• the names of what's on your screen in Godot: buttons, nodes in the Scene dock, files and folders in lists, Inspector properties, hints in text boxes, and the choices in a menu that is open\n• during a walk-through, what you clicked and typed in the boxes it pointed at\n• when you ask about something you right-clicked: its name, or the code you selected\n• in a follow-up, your last few questions and answers in that conversation\n• when your question names something in Godot, its reference pages from your own Godot\n• when you ask about an error from your game: its text and the script lines around it\n\nIt never sends your password or sign-in, and it sends nothing else.\n\nSeparately, once a day it asks GitHub whether a newer helper is out (turn that off in Settings), and once per Godot version it downloads Godot's manual from GitHub."
 msgstr ""
 
 msgid "Try again"

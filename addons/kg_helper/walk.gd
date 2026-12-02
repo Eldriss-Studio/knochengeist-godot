@@ -39,6 +39,7 @@ var leading := false             # the ring is on the way in (a menu, a tab, a s
 var led := false                 # the step was reached through a way in
 var menu_wait: PopupMenu         # a menu whose item is the step: picking it does the step
 var menu_item := -1
+var menu_reopens := false        # the menu is a dropdown the step before opened: closed unpicked, that step is rung again
 
 
 func _init(plugin: Node) -> void:
@@ -89,6 +90,7 @@ func _lead(way: Dictionary, step: String) -> void:
 	walk_target = ""
 	if way.has("menu"):
 		_wait_for_menu(way["menu"], way["item"])
+		menu_reopens = way.get("choice", false)
 	if way.get("native", false):
 		led = true
 		var menu := way["menu"] as PopupMenu
@@ -153,6 +155,7 @@ func _stop_menu_wait() -> void:
 		menu_wait.id_pressed.disconnect(_menu_picked)
 	menu_wait = null
 	menu_item = -1
+	menu_reopens = false
 
 
 func _count_hidden() -> void:
@@ -200,6 +203,12 @@ func _pointed(clicked: bool, cancelled: bool, gave_up: bool, by_key: bool) -> vo
 		if by_key:
 			h.answers.used(h.answer_record, "keys")
 		return
+	if menu_wait:
+		# The menu closed with nothing picked. A dropdown opens from the step before: back to it.
+		var back: bool = menu_reopens and walk_i > 0 and walk_i < walk_plan.size() and h._find(str(walk_plan[walk_i - 1].get("id", ""))) != ""
+		_clear_lead()
+		if back:
+			walk_i -= 1
 	walk_tries = 0
 	next_in = SETTLE_S
 
@@ -381,6 +390,8 @@ func next_reply(reply: Dictionary) -> void:
 		point(reply["target"], "[b]%s[/b] " % L.t("Next:") + say)
 	elif plan.size() > 0 and not Hidden.way_in(str(plan[0].get("id", ""))).is_empty():
 		begin(plan, closing)                   # its first click is in a menu, a tab or a folded section
+	elif reply.get("target") is String and not Hidden.way_in(reply["target"]).is_empty():
+		begin([{"id": reply["target"], "say": say}], closing)      # one click, on a choice in an open menu
 	else:
 		walk_ask = 0
 		h._note(say if say != "" else L.t("That's it."), 7.0)
