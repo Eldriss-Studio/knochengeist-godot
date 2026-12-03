@@ -10,6 +10,7 @@ var wins := {}                   # target id -> the window it's in
 var fields := {}                 # target id -> its text field (a weak reference)
 var nodes := {}                  # target id -> the control or tree it's in (a weak reference)
 const MOST_CHOICES := 60
+const MOST_GREYED := 20
 
 
 # The window he's working in: a dialog when one is open (Create New Node, a file dialog), else the editor.
@@ -69,6 +70,7 @@ func read(project: String, own_button: Control, ask_box: Control) -> Dictionary:
 	fields = {}
 	nodes = {}
 	var targets: Array = []
+	var greyed: Array = []
 	var base := EditorInterface.get_base_control()
 	var front := front_window()
 	var root: Node = base if front == base.get_window() else front
@@ -77,13 +79,18 @@ func read(project: String, own_button: Control, ask_box: Control) -> Dictionary:
 	var shown: Array = []
 	_shown(root, shown)          # one walk, not one per kind: the editor holds some 18,000 controls, most of them hidden
 	for b in shown.filter(func(c): return c is BaseButton):
-		if b == own_button or (b as BaseButton).disabled:
-			continue              # not the helper's own button, nor one that can't be pressed
+		if b == own_button:
+			continue              # not the helper's own button
 		var found: BaseButton = b
 		if not here.call(found) or (ask_box and ask_box.is_ancestor_of(found)):
 			continue
 		var name := button_name(found)
 		if name == "":
+			continue
+		if found.disabled:
+			# one that can't be pressed is never pointed at: the AI tool is told its name, so it can plan what makes it pressable
+			if not greyed.has(name):
+				greyed.append(name.replace("\n", " "))
 			continue
 		_add(targets, "button:" + name, "the \"%s\" button" % name, _control_place(found), front, found)
 	for t in shown.filter(func(c): return c is Tree):
@@ -145,6 +152,7 @@ func read(project: String, own_button: Control, ask_box: Control) -> Dictionary:
 		"selected": str(selected[0].name) if selected.size() > 0 else "",
 		"window": front.title if front != base.get_window() else "",
 		"targets": targets,
+		"greyed": greyed.filter(func(name): return not places.has("button:" + name)).slice(0, MOST_GREYED),      # not a name that can also be pressed elsewhere
 	}
 
 

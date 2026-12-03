@@ -204,6 +204,10 @@ func _enter_tree() -> void:
 	ask_box.closed.connect(func(): asking_about = "")
 	ask_box.copied.connect(func(): if ask_box.following: answers.used(answer_record, "copies"))
 	ask_box.opened.connect(func(_address: String): if ask_box.following: answers.used(answer_record, "links"))
+	ask_box.more.connect(func():
+		walk.keep_going()               # before the card closes: closing it at the pause would end the walk
+		ask_box.close())
+	ask_box.closed.connect(walk.done_at_pause)
 	ask_box.stopped.connect(ask_stream.stop)
 	ask_box.stopped.connect(brain.stop)
 	ask_box.stopped.connect(_stopped)
@@ -669,8 +673,10 @@ func _refused() -> void:
 func _point_came(answer: Dictionary) -> void:
 	if places.has(answer["target"]):
 		# he pressed Show me on the course page: start (or restart) the walk from that ask
+		if walk.paused:
+			ask_box.close()             # the earlier walk's question no longer stands
 		walk_ask = int(answer["ask"]) if answer.get("ask") != null else 0
-		walk_clicked = []
+		walk.fresh()
 		typed_in = {}
 		walk.follow(answer["target"], answer["steps"] if answer.get("steps") is Array else [], answer["closing"] if answer.get("closing") is String else "")
 
@@ -702,6 +708,14 @@ func _note(text: String, seconds: float, working := false) -> void:
 	EditorInterface.get_base_control().add_child(note)
 	note.position = _under_button(note)
 	_free_later(note, seconds)
+
+
+# A walk-through that went off its plan has taken many clicks: the card asks whether it goes on.
+func _offer_more(clicks: int) -> void:
+	if note and is_instance_valid(note):
+		note.queue_free()
+	ask_box.keep_going(clicks)
+	ask_box.position = _under_button(ask_box)
 
 
 # Frees a card after a while, unless something freed it sooner. The timer keeps the card's id, not the
@@ -738,6 +752,7 @@ func _shortcut_input(event: InputEvent) -> void:
 func _open_ask() -> void:
 	if hello and is_instance_valid(hello):
 		hello.queue_free()
+	walk.done_at_pause()            # a new question at a long walk's pause ends that walk
 	walk_ask = 0
 	asking_about = ""
 	thread.clear()
@@ -1006,6 +1021,9 @@ func _screen(state: Dictionary, then: String) -> String:
 	var scene := str(state.get("scene", ""))
 	var selected := str(state.get("selected", ""))
 	var shown := _fill(_prompt("screen"), {"scene": scene if scene != "" else "none", "selected": selected if selected != "" else "none", "targets": "\n".join(lines)})
+	var greyed: Array = state.get("greyed", [])
+	if not greyed.is_empty():
+		shown += "\n" + _fill(_prompt("greyed"), {"greyed": ", ".join(greyed)})
 	return "\n%s\n%s\n" % [shown, _prompt(then)]
 
 
@@ -1027,7 +1045,7 @@ func _show_me() -> void:
 	walk_ask = answer_ask
 	walk_said = answer_said
 	walk_answer = answer_text
-	walk_clicked = []
+	walk.fresh()
 	typed_in = {}
 	if places.has(answer_target):
 		walk.follow(answer_target, answer_plan, answer_closing)

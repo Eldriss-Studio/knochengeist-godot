@@ -1,0 +1,2 @@
+These buttons are on their screen too, but greyed out, so they can't be pressed yet: {greyed}
+Never give a greyed-out button as a click. When one is needed, give the click that makes it pressable first.

@@ -9,6 +9,7 @@ signal asked(said: String)
 signal show_me
 signal closed
 signal stopped
+signal more                      # at a long walk's pause, he wants it to go on
 signal rated(helped: bool, note: String)
 signal copied
 signal opened(address: String)
@@ -32,6 +33,7 @@ var ask_button: Button
 var show_button: Button
 var close_button: Button
 var stop_button: Button
+var more_button: Button
 var for_course := false            # opened with the lesson line, so Stop opens it the same way
 var row: HBoxContainer
 var following := false             # the box under an answer, for a follow-up
@@ -95,7 +97,9 @@ func _init() -> void:
 	close_button.pressed.connect(close)
 	stop_button = _button(L.t("Stop"), false)
 	stop_button.pressed.connect(_stop)
-	for b in [ask_button, show_button, stop_button, close_button]:
+	more_button = _button(L.t("Keep going"), true)
+	more_button.pressed.connect(func(): more.emit())
+	for b in [ask_button, show_button, more_button, stop_button, close_button]:
 		row.add_child(b)
 	add_child(row)
 	rate_row = HBoxContainer.new()
@@ -235,6 +239,17 @@ func answered(answer: String, can_show: bool) -> void:
 	field.text = ""
 	field.visible = true
 	_fit()
+
+
+## A long walk-through pauses here: he says whether it goes on, or he has what he needs.
+func keep_going(clicks: int) -> void:
+	_remember_focus()
+	_show(L.t("That's %d clicks so far. Want me to keep going?") % clicks, false, false)
+	more_button.visible = true
+	close_button.text = L.t("I'm done")
+	close_button.accessibility_name = close_button.text
+	_fit()
+	more_button.grab_focus()
 
 
 ## A quiet line under the answer.
@@ -378,6 +393,9 @@ func _show(text: String, asking: bool, can_show: bool) -> void:
 	ask_button.visible = asking
 	show_button.visible = can_show
 	stop_button.visible = false
+	more_button.visible = false
+	close_button.text = L.t("Close")
+	close_button.accessibility_name = close_button.text
 	close_button.visible = true
 	visible = true
 	words.set("accessibility_live", LIVE_POLITE)

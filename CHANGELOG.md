@@ -2,6 +2,13 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 63
+
+- **Show me can add a second node in one walk.** When a walk opens Create New Node a second time, the search box is now cleared for the new name. Before, it still held the first node's name, so the second name found nothing and the ghost got stuck.
+- **Show me now rings the Signals tab in Godot 4.7.** A step that names the Node dock works in Godot 4.7, where that dock is the Signals tab. If the tab is hidden because its dock is too narrow, it is scrolled into view before the ghost rings it.
+- **A long walk now asks before it stops.** After 25 clicks, the ghost's card asks "That's 25 clicks so far. Want me to keep going?" with the buttons "Keep going" and "I'm done". Keep going gives you 10 more clicks, then it asks again. If a Godot dialog is open at that moment, the card waits until you close it. The card is in English, Portuguese (Brazil) and Spanish. Before, a walk that went off its planned steps ended after 15 clicks with "That was a long one. Ask me again if there's more to do."
+- **The AI tool now knows which buttons are greyed out.** When a step needs a button that can't be pressed yet, like Connect in the Connect a Signal to a Method dialog before any node has a script, the AI tool can give you the click that makes it pressable first, here attaching a script. Greyed-out buttons are still never ringed. The helper sends button names only, as before.
+
 ## Version 62
 
 - **Show me now picks a choice from an open dropdown or right-click menu.** When a step is a choice in a list that is open, like a shape in the Mesh property's list (CapsuleMesh, for one), the ghost rings the open list and lights that choice. Picking it does the step, by click or Enter, and the walk goes on. If you close the list without picking, the ghost goes back to the property that opens it. When the next step is planned with a list open, the names of its choices are among what the helper sends to the AI tool, so the next step can name one. The window that asks before your first question lists this in English, Portuguese and Spanish. If you already allowed, you are not asked again. Before, the ghost said "I can't find CapsuleMesh on your screen. I'll look for another way.", asked again, rang the Mesh property again, and gave up after three rounds with the slot still empty.

@@ -137,6 +137,7 @@ If you're taking a Knochengeist course and its course page is running on this co
 
 | Helper version | Godot |
 |---|---|
+| 63 | 4.6 and newer |
 | 62 | 4.6 and newer |
 | 61 | 4.6 and newer |
 | 60 | 4.6 and newer |

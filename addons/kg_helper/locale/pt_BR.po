@@ -364,9 +364,6 @@ msgstr "Não deu certo. Tente de novo ou abra Mostrar log no menu do fantasma pa
 msgid "That didn't work. Try again."
 msgstr "Não deu certo. Tente de novo."
 
-msgid "That was a long one. Ask me again if there's more to do."
-msgstr "Essa foi longa. Pergunte de novo se ainda tiver algo a fazer."
-
 msgid "The 5-hour window"
 msgstr "A janela de 5 horas"
 
@@ -847,3 +844,12 @@ msgstr "Nenhuma chave do %s salva. As perguntas não serão respondidas até voc
 
 msgid "No address saved. Questions won't be answered until you add it."
 msgstr "Nenhum endereço salvo. As perguntas não serão respondidas até você adicioná-lo."
+
+msgid "That's %d clicks so far. Want me to keep going?"
+msgstr "Já são %d cliques. Quer que eu continue?"
+
+msgid "Keep going"
+msgstr "Continuar"
+
+msgid "I'm done"
+msgstr "Já deu"

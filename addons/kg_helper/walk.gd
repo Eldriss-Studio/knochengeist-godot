@@ -16,7 +16,8 @@ const SETTLE_S := 0.25
 const LOOK_AGAIN_S := 0.15
 const LOOKS_BEFORE_SKIPPING_AHEAD := 6
 const LOOKS_BEFORE_ASKING := 20
-const WALK_MAX := 15             # clicks in one walk-through, at most
+const WALK_MAX := 25             # clicks in a walk-through that went off its plan before it pauses to ask whether to go on
+const WALK_MORE := 10            # and how many more each "Keep going" gives
 const ALREADY_TYPED_S := 2.5     # a field pointed at again, left alone this long, counts as already typed
 
 var h: Node                      # the plugin: the screen, the notes, the brain and the app link
@@ -37,6 +38,8 @@ var next_in := -1.0              # counting down to asking for the next click
 var switching := false
 var leading := false             # the ring is on the way in (a menu, a tab, a section), not the step
 var led := false                 # the step was reached through a way in
+var walk_limit := WALK_MAX       # the clicks this walk may have before it next pauses
+var paused := false              # it is paused at its limit, the card asking whether to go on
 var menu_wait: PopupMenu         # a menu whose item is the step: picking it does the step
 var menu_item := -1
 var menu_reopens := false        # the menu is a dropdown the step before opened: closed unpicked, that step is rung again
@@ -70,6 +73,8 @@ func point(id: String, text: String) -> void:
 		h.note.queue_free()
 	walk_target = id
 	var field_now = (h.fields[id] as WeakRef).get_ref() if h.fields.has(id) else null
+	if field_now and _is_leftover((field_now as LineEdit).text, id, text):
+		(field_now as LineEdit).clear()       # the dialog kept the last search: what he types now would only add to it
 	walk_typed = (field_now as LineEdit).text if field_now else ""      # what's already there isn't new typing
 	typed_changed = false
 	prefilled_for = 0.0
@@ -134,6 +139,13 @@ func _menu_picked(id: int) -> void:
 	stop_pointing()
 	_clear_lead()
 	_step_done(str(walk_plan[walk_i].get("id", "")) if walk_i < walk_plan.size() else "")
+
+
+# A box that still holds what he typed there earlier in this walk, when this step asks for something
+# else (the first node's name, now that the second is wanted). When the step names what the box holds,
+# it was typed already and is left alone.
+func _is_leftover(held: String, id: String, step_says: String) -> bool:
+	return held != "" and typed_in.get(id, "") == held and not step_says.to_lower().contains(held.to_lower())
 
 
 # He did the step: it's added to what he clicked, and the walk looks for the next one.
@@ -215,6 +227,8 @@ func _pointed(clicked: bool, cancelled: bool, gave_up: bool, by_key: bool) -> vo
 
 ## Each frame: watches a field he was pointed at, and asks for the next click when it is time.
 func tick(delta: float) -> void:
+	if paused:
+		return                               # nothing moves until he says whether it goes on
 	# a text field he was pointed at: once he has typed and paused, go on
 	if walk_ask != 0 and h.fields.has(walk_target) and next_in < 0.0:
 		var field = (h.fields[walk_target] as WeakRef).get_ref()
@@ -247,12 +261,43 @@ func tick(delta: float) -> void:
 			_ask_next()
 
 
+static func _first_limit() -> int:
+	var told := OS.get_environment("KG_HELPER_WALK_MAX")     # the tests reach the pause in a few clicks
+	return int(told) if told.is_valid_int() else WALK_MAX
+
+
 # Whether a plan step already done pointed at this same thing.
 func _used_before(id: String) -> bool:
 	for i in walk_i:
 		if str(walk_plan[i].get("id", "")) == id:
 			return true
 	return false
+
+
+## A new walk: no clicks yet, and the full count before it first pauses.
+func fresh() -> void:
+	walk_clicked = []
+	paused = false
+	walk_limit = _first_limit()
+
+
+## He pressed Keep going at the pause: some more clicks, then it asks again.
+func keep_going() -> void:
+	if not paused:
+		return
+	paused = false
+	walk_limit = walk_clicked.size() + WALK_MORE
+	next_in = 0.0
+
+
+## He closed the card at the pause: he has what he needs.
+func done_at_pause() -> void:
+	if not paused:
+		return
+	paused = false
+	walk_ask = 0
+	_clear_lead()
+	h.answers.walk_ended(h.answer_record, "stopped")
 
 
 func _ask_next() -> void:
@@ -296,10 +341,11 @@ func _ask_next() -> void:
 			return
 		missing = _name_of(step)
 		walk_plan = []                 # the plan and the screen disagree: ask as it goes from here
-	if walk_clicked.size() >= WALK_MAX:
-		walk_ask = 0
-		h.answers.walk_ended(h.answer_record, "stopped")
-		h._note(L.t("That was a long one. Ask me again if there's more to do."), 6.0)
+	# a dialog in front takes every click, the card's too: the pause waits until it is closed
+	if walk_clicked.size() >= walk_limit and h._front() == EditorInterface.get_base_control().get_window():
+		paused = true                  # a long one: he says whether it goes on
+		stop_pointing()
+		h._offer_more(walk_clicked.size())
 		return
 	var body: Dictionary = h._state()
 	if walk_ask == ALONE:

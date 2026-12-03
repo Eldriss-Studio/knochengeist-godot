@@ -373,9 +373,6 @@ msgstr "Eso no funcionó. Inténtalo de nuevo, o abre Mostrar registro en el men
 msgid "That didn't work. Try again."
 msgstr "Eso no funcionó. Inténtalo de nuevo."
 
-msgid "That was a long one. Ask me again if there's more to do."
-msgstr "Esa fue larga. Pregúntame de nuevo si queda algo por hacer."
-
 msgid "The 5-hour window"
 msgstr "La ventana de 5 horas"
 
@@ -847,3 +844,12 @@ msgstr "Ninguna clave de %s guardada. Las preguntas no se responderán hasta que
 
 msgid "No address saved. Questions won't be answered until you add it."
 msgstr "Ninguna dirección guardada. Las preguntas no se responderán hasta que la añadas."
+
+msgid "That's %d clicks so far. Want me to keep going?"
+msgstr "Ya van %d clics. ¿Quieres que siga?"
+
+msgid "Keep going"
+msgstr "Seguir"
+
+msgid "I'm done"
+msgstr "Ya está"

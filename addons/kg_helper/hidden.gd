@@ -10,6 +10,9 @@ const MENU := "menu"          # a closed menu's title: the way in
 const ITEM := "item"          # an open menu's item: the step itself
 const TAB := "tab"
 const SECTION := "section"
+# Tabs a step may still call by the name older Godots gave them. Godot 4.7 shows the Node dock as two
+# tabs, Signals and Groups: a step that names the Node dock means the first.
+const SINCE_RENAMED := {"node": "Signals"}
 
 ## { "kind": MENU | ITEM | TAB | SECTION, "place": Callable giving its rect now (or null),
 ##   "name": what it's called, "menu": the PopupMenu, "item": the item's id and "index" its row for menu
@@ -40,6 +43,8 @@ static func show(way: Dictionary) -> void:
 	if way.get("kind") == ITEM:
 		(way["menu"] as PopupMenu).set_focused_item(way["index"])      # lit up the way the keys would light it
 		(way["menu"] as PopupMenu).scroll_to_item(way["index"])        # a long dropdown: brought into sight
+	elif way.get("kind") == TAB and is_instance_valid(way.get("bar")):
+		(way["bar"] as TabBar).ensure_tab_visible(way["index"])      # a narrow bar draws only some of its tabs, and a tab it doesn't draw has no place
 	elif way.get("kind") == SECTION:
 		into_view(way["section"])
 
@@ -137,12 +142,16 @@ static func _tab(id: String) -> Dictionary:
 	if not id.begins_with("tab:"):
 		return {}
 	var wanted := id.trim_prefix("tab:")
-	for found in EditorInterface.get_base_control().find_children("*", "TabBar", true, false):
-		var bar := found as TabBar
-		if bar.is_visible_in_tree():
-			for i in bar.tab_count:
-				if _same(bar.get_tab_title(i), wanted):
-					return {"kind": TAB, "name": bar.get_tab_title(i), "place": _tab_place(bar, i)}
+	var bars := EditorInterface.get_base_control().find_children("*", "TabBar", true, false)
+	for named in [wanted, str(SINCE_RENAMED.get(wanted.to_lower().strip_edges(), ""))]:     # as the step names it first
+		if named == "":
+			continue
+		for found in bars:
+			var bar := found as TabBar
+			if bar.is_visible_in_tree():
+				for i in bar.tab_count:
+					if _same(bar.get_tab_title(i), named):
+						return {"kind": TAB, "name": bar.get_tab_title(i), "bar": bar, "index": i, "place": _tab_place(bar, i)}
 	return {}
 
 
@@ -173,7 +182,7 @@ static func _hiding(id: String) -> Dictionary:
 	if closed_page:
 		var tabs := closed_page.get_parent() as TabContainer
 		var index := tabs.get_tab_idx_from_control(closed_page)
-		return {"kind": TAB, "name": tabs.get_tab_title(index), "place": _tab_place(tabs.get_tab_bar(), index)}
+		return {"kind": TAB, "name": tabs.get_tab_title(index), "bar": tabs.get_tab_bar(), "index": index, "place": _tab_place(tabs.get_tab_bar(), index)}
 	if folded_section:
 		var ref := weakref(folded_section)
 		return {"kind": SECTION, "name": folded_section.tooltip_text, "section": folded_section, "place": func():

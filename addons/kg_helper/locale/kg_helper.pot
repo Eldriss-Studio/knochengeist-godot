@@ -348,6 +348,9 @@ msgstr ""
 msgid "I'll stop here. Ask me again anytime."
 msgstr ""
 
+msgid "I'm done"
+msgstr ""
+
 msgid "Include my last %d answers that didn't help"
 msgstr ""
 
@@ -361,6 +364,9 @@ msgid "Its address, like http://localhost:4000"
 msgstr ""
 
 msgid "Its key, if it needs one"
+msgstr ""
+
+msgid "Keep going"
 msgstr ""
 
 msgid "Kept only on this computer"
@@ -588,7 +594,7 @@ msgstr ""
 msgid "That didn't work. Try again."
 msgstr ""
 
-msgid "That was a long one. Ask me again if there's more to do."
+msgid "That's %d clicks so far. Want me to keep going?"
 msgstr ""
 
 msgid "That's it."
