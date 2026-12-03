@@ -9,8 +9,13 @@ var labels := {}                 # target id -> what to call it
 var wins := {}                   # target id -> the window it's in
 var fields := {}                 # target id -> its text field (a weak reference)
 var nodes := {}                  # target id -> the control or tree it's in (a weak reference)
+var icon_rows := {}
+var presses := {}
 const MOST_CHOICES := 60
 const MOST_GREYED := 20
+const MOST_ROW_BUTTONS := 40
+const LONGEST_ICON_NAME := 40
+const LONGEST_READER_NAME := 60
 
 
 # The window he's working in: a dialog when one is open (Create New Node, a file dialog), else the editor.
@@ -65,6 +70,8 @@ static func _bar_or_helper_menu(menu: Node) -> bool:
 ## Reads the screen now, leaving out the helper's own button and card.
 func read(project: String, own_button: Control, ask_box: Control) -> Dictionary:
 	places = {}
+	icon_rows = {}
+	presses = {}
 	labels = {}
 	wins = {}
 	fields = {}
@@ -106,14 +113,16 @@ func read(project: String, own_button: Control, ask_box: Control) -> Dictionary:
 		var item := tree.get_root()
 		var listed := 0
 		while item and listed < 80:
-			var row := item.get_text(0).replace("]", ")")
+			var row := row_name(item)
 			if row != "" and item.is_visible_in_tree():
 				var at: Vector2 = inside.position + tree.get_item_area_rect(item).position     # already where it is now, scrolling included
 				if in_scene_dock:
 					_add(targets, "row:" + row, "the %s node in the Scene dock" % row, _row_place(tree, row), front, tree)
+					_add_row_buttons(targets, tree, item, row, front)
 					listed += 1
 				elif at.y >= inside.position.y and at.y < inside.end.y:
 					_add(targets, "item:" + row, "\"%s\" in the list" % row, _row_place(tree, row), front, tree)
+					_add_row_buttons(targets, tree, item, row, front)
 					listed += 1
 			item = item.get_next_in_tree()
 	for f in shown.filter(func(c): return c is LineEdit):
@@ -156,12 +165,26 @@ func read(project: String, own_button: Control, ask_box: Control) -> Dictionary:
 	}
 
 
-## What a button is called: its tooltip's first line, else its text.
+## What a button is called: its tooltip's first line, else its text, else the name Godot gives it for a screen reader.
 static func button_name(b: BaseButton) -> String:
 	var name := b.tooltip_text.get_slice("\n", 0).strip_edges()
 	if name == "" and b is Button:
 		name = (b as Button).text.strip_edges()
+	if name == "" and not _in_property(b):
+		var for_readers = b.get("accessibility_name")      # Godot 4.5 and later
+		name = str(for_readers).get_slice("\n", 0).strip_edges() if for_readers != null else ""
+		if name.length() > LONGEST_READER_NAME:
+			name = ""
 	return name.replace("]", ")")
+
+
+static func _in_property(b: BaseButton) -> bool:
+	var ancestor := b.get_parent()
+	while ancestor and not (ancestor is Window):
+		if ancestor is EditorProperty:
+			return true
+		ancestor = ancestor.get_parent()
+	return false
 
 
 # Every shown control under `node`, in tree order. A hidden control's children are hidden too, so its
@@ -194,6 +217,64 @@ func _control_place(c: Control) -> Callable:
 		return it.get_global_rect() if it and it.is_visible_in_tree() else null
 
 
+static func row_name(item: TreeItem) -> String:
+	return item.get_text(0).replace("]", ")")
+
+
+static func row_button_name(item: TreeItem, column: int, button: int) -> String:
+	return item.get_button_tooltip_text(column, button).get_slice("\n", 0).get_slice(":", 0).strip_edges().replace("]", ")")
+
+
+func _add_row_buttons(targets: Array, tree: Tree, item: TreeItem, row: String, win: Window) -> void:
+	for column in tree.columns:
+		for button in item.get_button_count(column):
+			var name := row_button_name(item, column, button)
+			if name == "" or name.length() > LONGEST_ICON_NAME or item.is_button_disabled(column, button) or icon_rows.size() >= MOST_ROW_BUTTONS:
+				continue
+			var id := "button:%s on %s" % [name, row]
+			if places.has(id):
+				continue
+			_add(targets, id, "the \"%s\" icon on the %s row" % [name, row], _row_button_place(tree, row, name), win, tree)
+			icon_rows[id] = row
+			presses[id] = _row_button_press(tree, row, name)
+
+
+static func row_button_at(tree: Tree, row: String, name: String) -> Array:
+	var item := tree.get_root()
+	while item:
+		if item.is_visible_in_tree() and row_name(item) == row:      # not a row of the same name under a folded parent
+			for column in tree.columns:
+				for button in item.get_button_count(column):
+					if row_button_name(item, column, button) == name:
+						return [item, column, button]
+		item = item.get_next_in_tree()
+	return []
+
+
+func _row_button_press(tree: Tree, row: String, name: String) -> Callable:
+	var ref := weakref(tree)
+	return func() -> bool:
+		var t = ref.get_ref()
+		var at := row_button_at(t, row, name) if t and t.is_visible_in_tree() else []
+		if at.is_empty() or (at[0] as TreeItem).is_button_disabled(at[1], at[2]):
+			return false
+		(t as Tree).button_clicked.emit(at[0], at[1], (at[0] as TreeItem).get_button_id(at[1], at[2]), MOUSE_BUTTON_LEFT)
+		return true
+
+
+func _row_button_place(tree: Tree, row: String, name: String) -> Callable:
+	var ref := weakref(tree)
+	return func():
+		var t = ref.get_ref()
+		if not t or not t.is_visible_in_tree():
+			return null
+		var at := row_button_at(t, row, name)
+		if at.is_empty():
+			return null
+		var a: Rect2 = t.get_item_area_rect(at[0], at[1], at[2])
+		return Rect2(t.get_global_rect().position + a.position, a.size)
+
+
 func _row_place(tree: Tree, row: String) -> Callable:
 	var ref := weakref(tree)
 	return func():
@@ -202,7 +283,7 @@ func _row_place(tree: Tree, row: String) -> Callable:
 			return null
 		var item: TreeItem = t.get_root()
 		while item:
-			if item.get_text(0) == row:
+			if row_name(item) == row:
 				var a: Rect2 = t.get_item_area_rect(item)
 				var at: Vector2 = t.get_global_rect().position + a.position
 				return Rect2(at, Vector2(t.size.x, a.size.y))

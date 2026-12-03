@@ -12,6 +12,7 @@ extends Control
 signal finished(clicked: bool, cancelled: bool, gave_up: bool, by_key: bool)
 
 const Bubble := preload("bubble.gd")
+const Screen := preload("screen.gd")
 const CANDLE := Color("e3b44a")
 const INK := Color("1c221d")
 const RING_S := 0.45            # the ring's pen stroke
@@ -32,6 +33,7 @@ var fly_s := 0.8
 var bubble: Control
 var ring_box: Control            # where the ring is, as a control: what a screen reader (or a test) can find
 var target: WeakRef
+var press := Callable()
 var row := ""
 var handed := false
 var key_button: WeakRef           # a ringed property's own button (its slot, its list of choices): Enter presses it
@@ -56,12 +58,13 @@ func _ready() -> void:
 
 
 ## Points at whatever `place` finds, saying `text` beside it.
-func point(place: Callable, text: String, thing: Control = null, in_row := "") -> void:
+func point(place: Callable, text: String, thing: Control = null, in_row := "", own_press := Callable()) -> void:
 	_let_go()
 	where = place
 	said = text
 	target = weakref(thing) if thing else null
 	row = in_row
+	press = own_press
 	handed = false
 	t = 0.0
 	start = get_local_mouse_position()
@@ -121,7 +124,7 @@ func _hand_keyboard() -> void:
 		thing.get_window().grab_focus()
 	if thing is Tree:
 		var item := (thing as Tree).get_root()
-		while item and item.get_text(0) != row:
+		while item and Screen.row_name(item) != row:
 			item = item.get_next_in_tree()
 		thing.grab_focus()
 		if item:
@@ -219,6 +222,9 @@ func _input(event: InputEvent) -> void:
 			return                    # the property's own button: the key presses it, and its press does the step
 		if thing and has and (has == thing or thing.is_ancestor_of(has)):
 			get_viewport().set_input_as_handled()
+			if press.is_valid() and not press.call():
+				stop()
+				return
 			stop(true, false, false, true)
 	elif event is InputEventMouseButton and event.pressed and where.is_valid():
 		var r = where.call()

@@ -85,7 +85,7 @@ func point(id: String, text: String) -> void:
 	var thing = (h.nodes[id] as WeakRef).get_ref() if h.nodes.has(id) else null
 	if thing is Control:
 		Hidden.into_view(thing)
-	p.point(h.places[id], text, thing as Control, _row_of(id))
+	p.point(h.places[id], text, thing as Control, str(h.screen.icon_rows.get(id, _row_of(id))), h.screen.presses.get(id, Callable()))
 
 
 # Rings the way to a step's thing that isn't on screen, or the menu item or tab that is the step.

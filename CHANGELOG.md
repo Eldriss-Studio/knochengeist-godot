@@ -2,6 +2,11 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 64
+
+- **Show me can ring the small icons on a row of a list.** In the Scene dock these are the eye that hides or shows a node, the script icon that opens its script, and the warning icon. A step like "click the eye to hide the player" now rings the eye, not the whole row. With only a keyboard, Enter on the ringed icon presses it. Your AI tool is told the icon by what it is, like "Open Script", never by the script's file path or the warning's text.
+- **Show me can ring a button that shows only an icon.** Many editor buttons have no words and no tooltip, like Use Snap in the 3D toolbar, Zoom In and Zoom Out in the 2D view, Clear Log in the Output panel, or Select File and Use Template in the Attach Node Script dialog. The ghost now calls each one by the name Godot gives it for screen readers, so a step can name it. Nothing new is sent to your AI tool: it is still the name of a button on your screen.
+
 ## Version 63
 
 - **Show me can add a second node in one walk.** When a walk opens Create New Node a second time, the search box is now cleared for the new name. Before, it still held the first node's name, so the second name found nothing and the ghost got stuck.
