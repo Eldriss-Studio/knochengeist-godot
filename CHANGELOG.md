@@ -2,6 +2,14 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 65
+
+- **Show me can point into the script editor.** It rings a script in the list of open scripts, a function in the list of functions, and a line in the code itself. A line is found by its number, or as the line where a function starts. The editor scrolls to that line. The step is done when your caret is on it, by a click or the arrow keys.
+- **Show me can go into the colour picker and other pop-ups that take the keyboard.** The ghost rings the picker's buttons and its boxes. Typing in a ringed box does the step. A tooltip never gets in the ghost's way.
+- **Show me can name a box that has no name of its own.** The ghost calls it by the label beside it. In the colour picker, that gives you the R, G, B and A number boxes. In dialogs, it gives you boxes like "Path" and "File".
+- **You can read what your AI tool is sent before you allow it.** Two more kinds of names are sent, and no code: the scripts and functions listed in the script editor, and the labels beside boxes. The window that asks before your first question says so. If you already pressed Allow, you are not asked again.
+- **You can ask the ghost with its shortcut while your caret is in a script.** On Windows and Linux, Alt+G did nothing there, because the code editor kept the key press for itself. The helper now hears its shortcut before the box in focus does. Inside the ghost's own card, the keys stay yours to type.
+
 ## Version 64
 
 - **Show me can ring the small icons on a row of a list.** In the Scene dock these are the eye that hides or shows a node, the script icon that opens its script, and the warning icon. A step like "click the eye to hide the player" now rings the eye, not the whole row. With only a keyboard, Enter on the ringed icon presses it. Your AI tool is told the icon by what it is, like "Open Script", never by the script's file path or the warning's text.

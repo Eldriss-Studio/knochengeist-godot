@@ -740,9 +740,14 @@ func _under_button(card: Control) -> Vector2:
 	return Vector2(x, at.end.y + 8 * scale) - base.get_global_rect().position
 
 
-func _shortcut_input(event: InputEvent) -> void:
+# _input, not _shortcut_input: that one comes after the box he is typing in, and on Windows and Linux the
+# code editor keeps Alt+G for itself, so the shortcut did nothing while his caret was in a script.
+func _input(event: InputEvent) -> void:
 	if url == "" or not (event is InputEventKey) or not event.pressed or event.echo:
 		return
+	var typing_in := get_viewport().gui_get_focus_owner()
+	if typing_in and ask_box.is_ancestor_of(typing_in):
+		return                        # in the ghost's own card the keys are his to type
 	var shortcuts := EditorInterface.get_editor_settings()
 	if shortcuts.has_shortcut(Menu.ASK_SHORTCUT) and shortcuts.get_shortcut(Menu.ASK_SHORTCUT).matches_event(event):
 		_open_ask()
@@ -1074,7 +1079,7 @@ func _find(id: String) -> String:
 			return other
 	# A box or an item planned before its dialog opened has a guessed name ("Search Nodes" for
 	# "Search"): take the one on screen of the same kind whose name holds the other, if only one does.
-	if not _changes_what_is_made(id):
+	if not _changes_what_is_made(id) or Hidden.names_code_line(id):
 		return ""
 	var kind := want.get_slice(":", 0) + ":"
 	var name := want.trim_prefix(kind)

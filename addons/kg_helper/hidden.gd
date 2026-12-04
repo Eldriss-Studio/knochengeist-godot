@@ -10,6 +10,9 @@ const MENU := "menu"          # a closed menu's title: the way in
 const ITEM := "item"          # an open menu's item: the step itself
 const TAB := "tab"
 const SECTION := "section"
+const LINE := "line"
+const LINE_ID := "item:line "
+const FUNC_ID := "item:func "
 # Tabs a step may still call by the name older Godots gave them. Godot 4.7 shows the Node dock as two
 # tabs, Signals and Groups: a step that names the Node dock means the first.
 const SINCE_RENAMED := {"node": "Signals"}
@@ -20,6 +23,8 @@ const SINCE_RENAMED := {"node": "Signals"}
 ##   folded section }. Finding it changes nothing on screen: show() does, when it's rung.
 static func way_in(id: String) -> Dictionary:
 	var found := _menu(id)
+	if found.is_empty():
+		found = _code_line(id)
 	if found.is_empty():
 		found = _choice(id)
 	if found.is_empty():
@@ -47,9 +52,66 @@ static func show(way: Dictionary) -> void:
 		(way["bar"] as TabBar).ensure_tab_visible(way["index"])      # a narrow bar draws only some of its tabs, and a tab it doesn't draw has no place
 	elif way.get("kind") == SECTION:
 		into_view(way["section"])
+	elif way.get("kind") == LINE and is_instance_valid(way.get("code")):
+		(way["code"] as CodeEdit).set_line_as_center_visible(way["line"])
 
 
 # "New Scene", "new scene." and "Open Scene..." / "Open Scene…" as Godot writes its menu items.
+static func open_code() -> CodeEdit:
+	var editor := EditorInterface.get_script_editor().get_current_editor()
+	var code := editor.get_base_editor() as CodeEdit if editor else null
+	return code if code and code.is_visible_in_tree() else null
+
+
+static func names_code_line(id: String) -> bool:
+	return id.begins_with(LINE_ID) or id.begins_with(FUNC_ID)
+
+
+static func code_line_of(id: String, code: CodeEdit) -> int:
+	if code == null:
+		return -1
+	if id.begins_with(LINE_ID):
+		return _numbered_line(id.trim_prefix(LINE_ID).strip_edges(), code)
+	if id.begins_with(FUNC_ID):
+		return _line_where_starts(id.trim_prefix(FUNC_ID).strip_edges(), code)
+	return -1
+
+
+static func _numbered_line(number: String, code: CodeEdit) -> int:
+	var line := int(number) - 1 if number.is_valid_int() else -1
+	return line if line >= 0 and line < code.get_line_count() else -1
+
+
+static func _line_where_starts(function: String, code: CodeEdit) -> int:
+	var bare_name := RegEx.create_from_string("\\W").sub(function, "", true)      # only the letters of a name ever reach the pattern below
+	var declaration := RegEx.create_from_string("^\\s*(static\\s+)?func\\s+%s\\s*\\(" % bare_name)
+	for line in code.get_line_count():
+		if declaration.search(code.get_line(line)):
+			return line
+	return -1
+
+
+static func _code_line(id: String) -> Dictionary:
+	var code := open_code()
+	var line := code_line_of(id, code)
+	if line == -1:
+		return {}
+	var caret_there := func() -> bool: return is_instance_valid(code) and code.get_caret_line() == line
+	return {"kind": LINE, "code": code, "line": line, "place": _line_place(code, line), "done": caret_there, "called": "line %d of the script" % (line + 1)}
+
+
+static func _line_place(code: CodeEdit, line: int) -> Callable:
+	var ref := weakref(code)
+	return func():
+		var code_box = ref.get_ref()
+		if not code_box or not code_box.is_visible_in_tree() or line >= code_box.get_line_count():
+			return null
+		var line_start: Rect2i = code_box.get_rect_at_line_column(line, 0)
+		if line_start.position.y < 0:
+			return null
+		return Rect2(code_box.get_global_rect().position + Vector2(0, line_start.position.y), Vector2(code_box.size.x, code_box.get_line_height()))
+
+
 static func _same(a: String, b: String) -> bool:
 	var tidy := func(s: String) -> String: return s.to_lower().strip_edges().trim_suffix("…").trim_suffix(".").strip_edges()
 	return tidy.call(a) == tidy.call(b)
@@ -215,7 +277,7 @@ static func _thing(id: String) -> Control:
 				if c is BaseButton and not (c as BaseButton).disabled and _same(Screen.button_name(c), name):
 					return c
 			"field":
-				if c is LineEdit and not (c as LineEdit).secret and _same((c as LineEdit).placeholder_text, name):
+				if c is LineEdit and not (c as LineEdit).secret and _same(Screen.box_name(c), name):
 					return c
 			"prop":
 				if c is EditorProperty and str((c as EditorProperty).get_edited_property()) == name:

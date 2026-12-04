@@ -72,7 +72,7 @@ Before it runs your AI tool for the first time in a project, the helper asks, wi
 > Each question goes to Anthropic, with your account. It sends:
 > - your question
 > - the open scene's file name and the selected node
-> - the names of what's on your screen in Godot: buttons, nodes in the Scene dock, files and folders in lists, Inspector properties, hints in text boxes, and the choices in a menu that is open
+> - the names of what's on your screen in Godot: buttons, nodes in the Scene dock, files and folders in lists, Inspector properties, hints in text boxes and the labels beside boxes, the scripts and functions listed in the script editor, and the choices in a menu that is open
 > - during a walk-through, what you clicked and typed in the boxes it pointed at
 > - when you ask about something you right-clicked: its name, or the code you selected
 > - in a follow-up, your last few questions and answers in that conversation
@@ -137,6 +137,7 @@ If you're taking a Knochengeist course and its course page is running on this co
 
 | Helper version | Godot |
 |---|---|
+| 65 | 4.6 and newer |
 | 64 | 4.6 and newer |
 | 63 | 4.6 and newer |
 | 62 | 4.6 and newer |

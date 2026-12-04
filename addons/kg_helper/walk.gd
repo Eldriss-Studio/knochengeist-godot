@@ -42,6 +42,8 @@ var walk_limit := WALK_MAX       # the clicks this walk may have before it next 
 var paused := false              # it is paused at its limit, the card asking whether to go on
 var menu_wait: PopupMenu         # a menu whose item is the step: picking it does the step
 var menu_item := -1
+var done_when := Callable()
+var done_called := ""
 var menu_reopens := false        # the menu is a dropdown the step before opened: closed unpicked, that step is rung again
 
 
@@ -102,13 +104,17 @@ func _lead(way: Dictionary, step: String) -> void:
 		h._note(L.t("Choose %s > %s in the menu bar at the top of the screen.") % [way["name"], menu.get_item_text(way["index"])], 60.0)
 		return
 	var kind: String = way["kind"]
-	var is_step := kind == Hidden.ITEM or (kind == Hidden.TAB and step.begins_with("tab:"))
+	var does_itself := way.has("done")
+	var is_step := kind == Hidden.ITEM or does_itself or (kind == Hidden.TAB and step.begins_with("tab:"))
+	if does_itself:
+		done_when = way["done"]
+		done_called = way["called"]
 	leading = not is_step
 	led = led or leading
 	Hidden.show(way)
 	var p := _pointer_in(EditorInterface.get_base_control().get_window())
-	p.stays = kind == Hidden.ITEM               # only picking the item does the step, not any click on the menu
-	p.point(way["place"], _step_label() if is_step else _way_in_label(way))
+	p.stays = kind == Hidden.ITEM or does_itself      # only picking the item does the step, not any click on the menu
+	p.point(way["place"], _step_label() if is_step else _way_in_label(way), way.get("code") as Control)
 
 
 func _step_label() -> String:
@@ -159,6 +165,7 @@ func _step_done(called: String) -> void:
 
 func _clear_lead() -> void:
 	leading = false
+	done_when = Callable()
 	_stop_menu_wait()
 
 
@@ -229,6 +236,11 @@ func _pointed(clicked: bool, cancelled: bool, gave_up: bool, by_key: bool) -> vo
 func tick(delta: float) -> void:
 	if paused:
 		return                               # nothing moves until he says whether it goes on
+	if done_when.is_valid() and done_when.call():
+		stop_pointing()
+		_clear_lead()
+		_step_done(done_called)
+		return
 	# a text field he was pointed at: once he has typed and paused, go on
 	if walk_ask != 0 and h.fields.has(walk_target) and next_in < 0.0:
 		var field = (h.fields[walk_target] as WeakRef).get_ref()

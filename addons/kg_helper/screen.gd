@@ -16,26 +16,32 @@ const MOST_GREYED := 20
 const MOST_ROW_BUTTONS := 40
 const LONGEST_ICON_NAME := 40
 const LONGEST_READER_NAME := 60
+const MOST_LIST_ROWS := 40
 
 
-# The window he's working in: a dialog when one is open (Create New Node, a file dialog), else the editor.
+# The window he's working in: a dialog or a pop-up when one is open (Create New Node, a file dialog, the
+# colour picker), else the editor.
 static func front_window() -> Window:
 	var main := EditorInterface.get_base_control().get_window()
 	# The open windows, from Godot itself: drawn inside the editor's window (single-window mode, or no
 	# display), or windows of their own. Searching the editor's 18,000 controls for them took 6 ms a look.
-	var open: Array = []
-	for w in main.get_embedded_subwindows() + _own_windows(main):
-		if w is AcceptDialog and (w as Window).visible:
-			open.append(w)
+	var open: Array = (main.get_embedded_subwindows() + _own_windows(main)).filter(_is_worked_in)
 	if open.size() == 1:
 		return open[0]
 	if open.is_empty():
 		return main
-	var front := main             # two dialogs at once (one opened from the other): the later one in the tree
-	for w in main.find_children("*", "AcceptDialog", true, false):
-		if (w as Window).visible:
+	var front := main             # two at once (one opened from the other): the later one in the tree
+	for w in main.find_children("*", "Window", true, false):
+		if _is_worked_in(w):
 			front = w
 	return front
+
+
+static func _is_worked_in(window) -> bool:
+	if not (window is Window) or not (window as Window).visible:
+		return false
+	var takes_keyboard: bool = not (window as Window).get_flag(Window.FLAG_NO_FOCUS)
+	return window is AcceptDialog or (window is PopupPanel and takes_keyboard)
 
 
 static func _own_windows(main: Window) -> Array:
@@ -100,6 +106,10 @@ func read(project: String, own_button: Control, ask_box: Control) -> Dictionary:
 				greyed.append(name.replace("\n", " "))
 			continue
 		_add(targets, "button:" + name, "the \"%s\" button" % name, _control_place(found), front, found)
+	var plain_lists: Array = shown.filter(func(c): return c is ItemList and here.call(c))
+	# before the trees: a script in the script list and its file in the FileSystem dock share a name, and the open script is the one a step means
+	for script_list in plain_lists.filter(_in_script_editor):
+		_add_list_rows(targets, script_list, front)
 	for t in shown.filter(func(c): return c is Tree):
 		var tree: Tree = t
 		if not here.call(tree):
@@ -125,12 +135,14 @@ func read(project: String, own_button: Control, ask_box: Control) -> Dictionary:
 					_add_row_buttons(targets, tree, item, row, front)
 					listed += 1
 			item = item.get_next_in_tree()
+	for other_list in plain_lists.filter(func(list): return not _in_script_editor(list)):
+		_add_list_rows(targets, other_list, front)
 	for f in shown.filter(func(c): return c is LineEdit):
 		var field: LineEdit = f
 		if field.secret:
 			continue
-		var hint := field.placeholder_text.strip_edges().replace("]", ")")
-		if hint == "" and front != base.get_window():
+		var hint := box_name(field)
+		if hint == "" and front is AcceptDialog:
 			hint = "Search"           # a dialog's unnamed box is its search box
 		if here.call(field) and field.editable and hint != "" and not (ask_box and ask_box.is_ancestor_of(field)):
 			_add(targets, "field:" + hint, "the \"%s\" text field" % hint, _control_place(field), front, field)
@@ -178,8 +190,33 @@ static func button_name(b: BaseButton) -> String:
 	return name.replace("]", ")")
 
 
-static func _in_property(b: BaseButton) -> bool:
-	var ancestor := b.get_parent()
+const LONGEST_LABEL := 40
+
+
+## What a text box is called: its hint, else the label right before it in its row.
+static func box_name(box: LineEdit) -> String:
+	var hint := box.placeholder_text.strip_edges()
+	if hint == "" and not _in_property(box):
+		hint = _label_before(box.get_parent() if box.get_parent() is SpinBox else box)
+	return hint.replace("]", ")")
+
+
+static func _label_before(box_in_row: Control) -> String:
+	var row := box_in_row.get_parent()
+	if row == null:
+		return ""
+	for index in range(box_in_row.get_index() - 1, -1, -1):
+		var before := row.get_child(index) as Control
+		if before == null or not before.is_visible_in_tree() or before is Range:
+			continue                  # a slider sits between the colour picker's "R" and its number box
+		var label := before as Label
+		var said := label.text.strip_edges().trim_suffix(":").strip_edges() if label else ""
+		return said if said.length() <= LONGEST_LABEL else ""
+	return ""
+
+
+static func _in_property(control: Control) -> bool:
+	var ancestor := control.get_parent()
 	while ancestor and not (ancestor is Window):
 		if ancestor is EditorProperty:
 			return true
@@ -273,6 +310,72 @@ func _row_button_place(tree: Tree, row: String, name: String) -> Callable:
 			return null
 		var a: Rect2 = t.get_item_area_rect(at[0], at[1], at[2])
 		return Rect2(t.get_global_rect().position + a.position, a.size)
+
+
+const UNSAVED_MARK := "(*)"
+
+
+## What a row of a plain list is called: its text, without the mark Godot puts on a script with unsaved changes.
+static func list_row_name(list: ItemList, index: int) -> String:
+	return list.get_item_text(index).strip_edges().trim_suffix(UNSAVED_MARK).strip_edges().replace("]", ")")
+
+
+static func list_row_at(list: ItemList, text: String) -> int:
+	for index in list.item_count:
+		if list_row_name(list, index) == text:
+			return index
+	return -1
+
+
+static func _in_script_editor(list: ItemList) -> bool:
+	var ancestor := list.get_parent()
+	while ancestor and not (ancestor is Window):
+		if ancestor is ScriptEditor:
+			return true
+		ancestor = ancestor.get_parent()
+	return false
+
+
+static func _row_shows(list: ItemList, index: int) -> bool:
+	var row := list.get_item_rect(index)
+	return row.position.y >= 0 and row.end.y <= list.size.y + 1
+
+
+func _add_list_rows(targets: Array, list: ItemList, win: Window) -> void:
+	var told := 0
+	for index in list.item_count:
+		var text := list_row_name(list, index)
+		var id := "item:" + text
+		if told >= MOST_LIST_ROWS or text == "" or places.has(id) or list.is_item_disabled(index) or not list.is_item_selectable(index) or not _row_shows(list, index):
+			continue
+		_add(targets, id, "\"%s\" in the list" % text, _list_row_place(list, text), win, list)
+		presses[id] = _list_row_press(list, text)
+		told += 1
+
+
+func _list_row_place(list: ItemList, text: String) -> Callable:
+	var ref := weakref(list)
+	return func():
+		var shown_list = ref.get_ref()
+		if not shown_list or not shown_list.is_visible_in_tree():
+			return null
+		var index := list_row_at(shown_list, text)
+		if index == -1 or not _row_shows(shown_list, index):
+			return null
+		var row_rect: Rect2 = shown_list.get_item_rect(index)
+		return Rect2(shown_list.get_global_rect().position + row_rect.position, row_rect.size)
+
+
+func _list_row_press(list: ItemList, text: String) -> Callable:
+	var ref := weakref(list)
+	return func() -> bool:
+		var shown_list = ref.get_ref()
+		var index := list_row_at(shown_list, text) if shown_list and shown_list.is_visible_in_tree() else -1
+		if index == -1:
+			return false
+		(shown_list as ItemList).select(index)
+		(shown_list as ItemList).item_selected.emit(index)      # select() alone tells nobody: the list's owner hears a pick through this
+		return true
 
 
 func _row_place(tree: Tree, row: String) -> Callable:
