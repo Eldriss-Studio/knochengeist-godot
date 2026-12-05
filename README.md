@@ -26,7 +26,7 @@ Each question is one run of that tool, so it counts toward your plan's usage lik
 ## Install
 
 1. Download `knochengeist-helper-<version>.zip` from the [latest release](https://github.com/Eldriss-Studio/knochengeist-helper/releases/latest), unzip it, and copy its `addons/kg_helper` folder into your project's `addons` folder (make `addons` if your project has none).
-2. In Godot, open Project > Project Settings > Plugins and turn on **Knochengeist helper**.
+2. In Godot, open Project > Project Settings > Plugins and turn on **Knochengeist**.
 
 The ghost appears in the toolbar. It checks that your AI tool is installed and signed in, without making Godot wait.
 
@@ -137,6 +137,7 @@ If you're taking a Knochengeist course and its course page is running on this co
 
 | Helper version | Godot |
 |---|---|
+| 66 | 4.6 and newer |
 | 65 | 4.6 and newer |
 | 64 | 4.6 and newer |
 | 63 | 4.6 and newer |

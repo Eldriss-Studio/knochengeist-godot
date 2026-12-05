@@ -17,6 +17,8 @@ const MOST_ROW_BUTTONS := 40
 const LONGEST_ICON_NAME := 40
 const LONGEST_READER_NAME := 60
 const MOST_LIST_ROWS := 40
+const LONGEST_MESSAGE := 400
+const OWN_WINDOW := "knochengeist_window"      # on the ghost's own dialogs: what they say is not a message of Godot's
 
 
 # The window he's working in: a dialog or a pop-up when one is open (Create New Node, a file dialog, the
@@ -35,6 +37,13 @@ static func front_window() -> Window:
 		if _is_worked_in(w):
 			front = w
 	return front
+
+
+## What a message box of Godot's says ("Save changes?", why a signal can't be connected), on one line.
+static func _message(front: Window) -> String:
+	if not (front is AcceptDialog) or front.has_meta(OWN_WINDOW):
+		return ""
+	return " ".join((front as AcceptDialog).dialog_text.split("\n", false)).strip_edges().left(LONGEST_MESSAGE)
 
 
 static func _is_worked_in(window) -> bool:
@@ -158,7 +167,7 @@ func read(project: String, own_button: Control, ask_box: Control) -> Dictionary:
 	for menu in open_menus():
 		var popup := menu as PopupMenu
 		for i in popup.item_count:
-			var choice := popup.get_item_text(i).strip_edges().replace("]", ")")
+			var choice := in_a_step(popup.get_item_text(i).strip_edges())
 			var id := "item:" + choice
 			if choice == "" or choices >= MOST_CHOICES or labels.has(id) or popup.is_item_separator(i) or popup.is_item_disabled(i) or popup.get_item_submenu_node(i) != null:
 				continue
@@ -173,8 +182,14 @@ func read(project: String, own_button: Control, ask_box: Control) -> Dictionary:
 		"selected": str(selected[0].name) if selected.size() > 0 else "",
 		"window": front.title if front != base.get_window() else "",
 		"targets": targets,
+		"message": _message(front),
 		"greyed": greyed.filter(func(name): return not places.has("button:" + name)).slice(0, MOST_GREYED),      # not a name that can also be pressed elsewhere
 	}
+
+
+## A name as it goes into a step, "[STEP:<id>|<say>]": "]" or a new line would end the step and "|" would cut the id.
+static func in_a_step(name: String) -> String:
+	return name.replace("]", ")").replace("|", "/").replace("\n", " ")
 
 
 ## What a button is called: its tooltip's first line, else its text, else the name Godot gives it for a screen reader.
@@ -187,7 +202,7 @@ static func button_name(b: BaseButton) -> String:
 		name = str(for_readers).get_slice("\n", 0).strip_edges() if for_readers != null else ""
 		if name.length() > LONGEST_READER_NAME:
 			name = ""
-	return name.replace("]", ")")
+	return in_a_step(name)
 
 
 const LONGEST_LABEL := 40
@@ -198,7 +213,7 @@ static func box_name(box: LineEdit) -> String:
 	var hint := box.placeholder_text.strip_edges()
 	if hint == "" and not _in_property(box):
 		hint = _label_before(box.get_parent() if box.get_parent() is SpinBox else box)
-	return hint.replace("]", ")")
+	return in_a_step(hint)
 
 
 static func _label_before(box_in_row: Control) -> String:
@@ -255,11 +270,11 @@ func _control_place(c: Control) -> Callable:
 
 
 static func row_name(item: TreeItem) -> String:
-	return item.get_text(0).replace("]", ")")
+	return in_a_step(item.get_text(0))
 
 
 static func row_button_name(item: TreeItem, column: int, button: int) -> String:
-	return item.get_button_tooltip_text(column, button).get_slice("\n", 0).get_slice(":", 0).strip_edges().replace("]", ")")
+	return in_a_step(item.get_button_tooltip_text(column, button).get_slice("\n", 0).get_slice(":", 0).strip_edges())
 
 
 func _add_row_buttons(targets: Array, tree: Tree, item: TreeItem, row: String, win: Window) -> void:
@@ -317,7 +332,7 @@ const UNSAVED_MARK := "(*)"
 
 ## What a row of a plain list is called: its text, without the mark Godot puts on a script with unsaved changes.
 static func list_row_name(list: ItemList, index: int) -> String:
-	return list.get_item_text(index).strip_edges().trim_suffix(UNSAVED_MARK).strip_edges().replace("]", ")")
+	return in_a_step(list.get_item_text(index).strip_edges().trim_suffix(UNSAVED_MARK).strip_edges())
 
 
 static func list_row_at(list: ItemList, text: String) -> int:

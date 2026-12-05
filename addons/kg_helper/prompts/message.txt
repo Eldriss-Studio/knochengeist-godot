@@ -1,0 +1,1 @@
+Godot is showing them this message: "{message}". The box stays in front until they close it. If it says something did not work, never say it worked; say what the message means and give the clicks that fix it, starting with the click that closes the box.

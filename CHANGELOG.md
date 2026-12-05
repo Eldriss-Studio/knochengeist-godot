@@ -2,6 +2,10 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 66
+
+- **It's listed as Knochengeist in Project Settings > Plugins.** It was "Knochengeist helper". The pages on your Mac now tell you to tick Knochengeist, so the name you look for is the name Godot shows.
+
 ## Version 65
 
 - **Show me can point into the script editor.** It rings a script in the list of open scripts, a function in the list of functions, and a line in the code itself. A line is found by its number, or as the line where a function starts. The editor scrolls to that line. The step is done when your caret is on it, by a click or the arrow keys.

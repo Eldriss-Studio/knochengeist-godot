@@ -113,7 +113,7 @@ static func _line_place(code: CodeEdit, line: int) -> Callable:
 
 
 static func _same(a: String, b: String) -> bool:
-	var tidy := func(s: String) -> String: return s.to_lower().strip_edges().trim_suffix("…").trim_suffix(".").strip_edges()
+	var tidy := func(s: String) -> String: return Screen.in_a_step(s).to_lower().strip_edges().trim_suffix("…").trim_suffix(".").strip_edges()
 	return tidy.call(a) == tidy.call(b)
 
 

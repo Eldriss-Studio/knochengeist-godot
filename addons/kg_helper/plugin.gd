@@ -627,6 +627,7 @@ func _open_disclosure() -> void:
 
 
 func _closes_itself(dialog: AcceptDialog) -> AcceptDialog:
+	dialog.set_meta(Screen.OWN_WINDOW, true)
 	dialog.visibility_changed.connect(func(): if not dialog.visible: dialog.queue_free())
 	return dialog
 
@@ -1029,6 +1030,9 @@ func _screen(state: Dictionary, then: String) -> String:
 	var greyed: Array = state.get("greyed", [])
 	if not greyed.is_empty():
 		shown += "\n" + _fill(_prompt("greyed"), {"greyed": ", ".join(greyed)})
+	var message := str(state.get("message", ""))
+	if message != "":
+		shown += "\n" + _fill(_prompt("message"), {"message": message})
 	return "\n%s\n%s\n" % [shown, _prompt(then)]
 
 

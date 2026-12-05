@@ -22,12 +22,13 @@ const PROBLEMS := {
 	"billing": "%s reports a billing problem with your account. Check your plan on its website.",
 }
 
-const DISCLOSURE := "To answer, Knochengeist runs the AI tool you picked in Settings, {tool}, on this computer.\n\n{goes_to} It sends:\n• your question\n• the open scene's file name and the selected node\n• the names of what's on your screen in Godot: buttons, nodes in the Scene dock, files and folders in lists, Inspector properties, hints in text boxes and the labels beside boxes, the scripts and functions listed in the script editor, and the choices in a menu that is open\n• during a walk-through, what you clicked and typed in the boxes it pointed at\n• when you ask about something you right-clicked: its name, or the code you selected\n• in a follow-up, your last few questions and answers in that conversation\n• when your question names something in Godot, its reference pages from your own Godot\n• when you ask about an error from your game: its text and the script lines around it\n\nIt never sends your password or sign-in, and it sends nothing else.\n\nSeparately, once a day it asks GitHub whether a newer helper is out (turn that off in Settings), and once per Godot version it downloads Godot's manual from GitHub."
+const DISCLOSURE := "To answer, Knochengeist runs the AI tool you picked in Settings, {tool}, on this computer.\n\n{goes_to} It sends:\n• your question\n• the open scene's file name and the selected node\n• the names of what's on your screen in Godot: buttons, nodes in the Scene dock, files and folders in lists, Inspector properties, hints in text boxes and the labels beside boxes, the scripts and functions listed in the script editor, and the choices in a menu that is open\n• during a walk-through, what you clicked and typed in the boxes it pointed at\n• when Godot is showing a message box, such as an error: its text, so the AI tool can see when something did not work\n• when you ask about something you right-clicked: its name, or the code you selected\n• in a follow-up, your last few questions and answers in that conversation\n• when your question names something in Godot, its reference pages from your own Godot\n• when you ask about an error from your game: its text and the script lines around it\n\nIt never sends your password or sign-in, and it sends nothing else.\n\nSeparately, once a day it asks GitHub whether a newer helper is out (turn that off in Settings), and once per Godot version it downloads Godot's manual from GitHub."
 const GOES_TO := "Each question goes to {company}, with your account."
 const GOES_TO_SOURCE := "Each question goes to {source}, with your key, and on to the model's maker, {maker}."
 const GOES_TO_ADDRESS := "Each question goes to {source}."
 const GOES_TO_LOCAL := "Each question stays on this computer: {source} answers it."
 const CONSENT_JOIN := "|"
+const WHAT_IS_SENT := "sends 2"          # raise it when DISCLOSURE lists something new, so he is asked again
 const SIGN_IN_PROBLEMS := ["signed_out", "login_skipped", "limit", "billing"]   # a plan's problems, which another source can't have
 const GIVE_UP_S := 120.0
 const SHELL_GIVE_UP_S := 8.0
@@ -302,13 +303,17 @@ static func answered_from() -> String:
 	return source() if source() != "" else tool()
 
 
-## Consent for Claude keeps its old shape, the tool's file, so it holds across this update; another
-## source's also covers where its questions go, so changing any of them asks again.
+## What he allowed: the tool's file and what is sent, and for another source also where its questions
+## go. Changing any of them asks again.
 static func consent_key() -> String:
 	var from := other_source()
 	if from == "":
-		return find_claude()
-	return CONSENT_JOIN.join([find_claude(), from, Sources.address(from), Sources.model(from)])
+		return claude_consent(find_claude())
+	return CONSENT_JOIN.join([find_claude(), from, Sources.address(from), Sources.model(from), WHAT_IS_SENT])
+
+
+static func claude_consent(claude: String) -> String:
+	return CONSENT_JOIN.join([claude, WHAT_IS_SENT])
 
 
 static func problem_text(problem: String) -> String:

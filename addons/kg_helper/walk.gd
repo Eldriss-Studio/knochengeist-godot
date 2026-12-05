@@ -17,6 +17,7 @@ const LOOK_AGAIN_S := 0.15
 const LOOKS_BEFORE_SKIPPING_AHEAD := 6
 const LOOKS_BEFORE_ASKING := 20
 const WALK_MAX := 25             # clicks in a walk-through that went off its plan before it pauses to ask whether to go on
+const MOST_RINGS_OF_ONE_THING := 2
 const WALK_MORE := 10            # and how many more each "Keep going" gives
 const ALREADY_TYPED_S := 2.5     # a field pointed at again, left alone this long, counts as already typed
 
@@ -38,6 +39,7 @@ var next_in := -1.0              # counting down to asking for the next click
 var switching := false
 var leading := false             # the ring is on the way in (a menu, a tab, a section), not the step
 var led := false                 # the step was reached through a way in
+var plan_was_long := false      # as long as the most that is kept, so it may have been cut
 var walk_limit := WALK_MAX       # the clicks this walk may have before it next pauses
 var paused := false              # it is paused at its limit, the card asking whether to go on
 var menu_wait: PopupMenu         # a menu whose item is the step: picking it does the step
@@ -109,6 +111,8 @@ func _lead(way: Dictionary, step: String) -> void:
 	if does_itself:
 		done_when = way["done"]
 		done_called = way["called"]
+	elif kind == Hidden.TAB and is_step:
+		done_called = "the \"%s\" tab" % way["name"]       # a tab has no label from the screen
 	leading = not is_step
 	led = led or leading
 	Hidden.show(way)
@@ -166,6 +170,7 @@ func _step_done(called: String) -> void:
 func _clear_lead() -> void:
 	leading = false
 	done_when = Callable()
+	done_called = ""
 	_stop_menu_wait()
 
 
@@ -218,7 +223,7 @@ func _pointed(clicked: bool, cancelled: bool, gave_up: bool, by_key: bool) -> vo
 	if clicked and menu_wait:
 		return                                # the menu item's own signal does the step
 	if clicked:
-		_step_done(str(h.labels.get(walk_target, walk_target)))
+		_step_done(done_called if done_called != "" else str(h.labels.get(walk_target, walk_target)))
 		if by_key:
 			h.answers.used(h.answer_record, "keys")
 		return
@@ -237,9 +242,10 @@ func tick(delta: float) -> void:
 	if paused:
 		return                               # nothing moves until he says whether it goes on
 	if done_when.is_valid() and done_when.call():
+		var called := done_called
 		stop_pointing()
 		_clear_lead()
-		_step_done(done_called)
+		_step_done(called)
 		return
 	# a text field he was pointed at: once he has typed and paused, go on
 	if walk_ask != 0 and h.fields.has(walk_target) and next_in < 0.0:
@@ -312,17 +318,26 @@ func done_at_pause() -> void:
 	h.answers.walk_ended(h.answer_record, "stopped")
 
 
+## Whether the end of the plan is not the end of the walk: a plan as long as the most that is kept may have
+## been cut, and a message box of Godot's is its answer to the last click.
+func _more_after_the_plan() -> bool:
+	return plan_was_long or str(h._state().get("message", "")) != ""
+
+
 func _ask_next() -> void:
 	if walk_ask == 0 or (walk_ask != ALONE and not h.app_up):
 		return
 	var missing := ""
 	# the clicks were planned ahead: go straight to the next one when it's where the plan said
 	if walk_plan.size() > 0:
-		if walk_i >= walk_plan.size():
+		if walk_i >= walk_plan.size() and not _more_after_the_plan():
 			walk_ask = 0
 			h.answers.walk_ended(h.answer_record, "finished")
 			h._note(walk_closing.replace("[", "[lb]") if walk_closing != "" else L.t("That's it."), 7.0)
 			return
+		if walk_i >= walk_plan.size():
+			walk_plan = []                 # its closing line was written for a plan that went on, or before Godot's message
+	if walk_plan.size() > 0:
 		h._state()
 		var step := str(walk_plan[walk_i].get("id", ""))
 		var found: String = h._find(step)
@@ -406,6 +421,7 @@ func _cant_find(missing: String) -> String:
 # A plan whose first step isn't on screen yet: the walk looks for it (and the way to it) at once.
 func begin(plan: Array, closing: String) -> void:
 	walk_plan = plan
+	plan_was_long = plan.size() >= Tags.MAX_STEPS
 	walk_closing = closing
 	walk_i = 0
 	walk_tries = 0
@@ -427,6 +443,7 @@ func follow(target: String, plan: Array, closing: String) -> void:
 		plan = []                      # a plan that starts elsewhere would label this click with another's words
 		closing = ""
 	walk_plan = plan if plan.size() > 1 or closing != "" else []
+	plan_was_long = walk_plan.size() >= Tags.MAX_STEPS
 	walk_closing = closing
 	walk_i = 0
 	walk_tries = 0
@@ -435,19 +452,34 @@ func follow(target: String, plan: Array, closing: String) -> void:
 	point(target, (label + first.replace("[", "[lb]")) if first != "" else h._say(target))
 
 
+func _is_selected_row(target: String) -> bool:
+	return target == "row:" + Hidden.Screen.in_a_step(str(h._state().get("selected", "")))
+
+
+## A thing the walk rang twice is not rung a third time: the walk would go round in a circle.
+func _clicked_enough(target: String) -> bool:
+	return walk_clicked.count(str(h.labels.get(target, ""))) >= MOST_RINGS_OF_ONE_THING
+
+
 func next_reply(reply: Dictionary) -> void:
 	var say := str(reply.get("say", "")).replace("[", "[lb]")
 	h._state()                                  # where things are now
 	var plan: Array = reply["steps"] if reply.get("steps") is Array else []
 	var closing: String = reply["closing"] if reply.get("closing") is String else ""
-	var on_screen: bool = reply.get("target") is String and h.places.has(reply["target"]) and walk_clicked.count(str(h.labels.get(reply["target"], ""))) < 2
+	var long := plan.size() >= Tags.MAX_STEPS
+	if plan.size() > 1 and reply.get("target") is String and starts_at(plan, reply["target"]) and _clicked_enough(reply["target"]) and _is_selected_row(reply["target"]):
+		plan = plan.slice(1)                   # the rest starts by picking the node that is picked already: go on from the click after it
+		reply = reply.merged({"target": h._find(str(plan[0].get("id", "")))}, true)
+	var on_screen: bool = reply.get("target") is String and h.places.has(reply["target"]) and not _clicked_enough(reply["target"])
 	if on_screen and starts_at(plan, reply["target"]) and (plan.size() > 1 or closing != ""):
 		follow(reply["target"], plan, closing)     # every click left came with it: no more questions
+		plan_was_long = plan_was_long or long
 		return
 	if on_screen:
 		point(reply["target"], "[b]%s[/b] " % L.t("Next:") + say)
 	elif plan.size() > 0 and not Hidden.way_in(str(plan[0].get("id", ""))).is_empty():
 		begin(plan, closing)                   # its first click is in a menu, a tab or a folded section
+		plan_was_long = plan_was_long or long
 	elif reply.get("target") is String and not Hidden.way_in(reply["target"]).is_empty():
 		begin([{"id": reply["target"], "say": say}], closing)      # one click, on a choice in an open menu
 	else:
