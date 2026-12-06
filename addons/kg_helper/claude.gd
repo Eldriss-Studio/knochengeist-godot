@@ -51,7 +51,7 @@ static func find_automatically() -> String:
 static func install_args() -> PackedStringArray:
 	if OS.get_name() == "Windows":
 		return PackedStringArray(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "irm https://claude.ai/install.ps1 | iex"])
-	return PackedStringArray(["/bin/sh", "-c", "curl -fsSL https://claude.ai/install.sh | bash"])
+	return PackedStringArray(["/bin/bash", "-c", "set -o pipefail; curl -fsSL https://claude.ai/install.sh | bash"])
 
 
 static func model_from(saved: String) -> String:

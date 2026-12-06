@@ -853,3 +853,48 @@ msgstr "Continuar"
 
 msgid "I'm done"
 msgstr "Já deu"
+
+msgid "%s couldn't be installed. Show log has what its installer said."
+msgstr "Não foi possível instalar o %s. Mostrar log tem o que o instalador disse."
+
+msgid "%s is installed. Next, sign in."
+msgstr "O %s está instalado. Agora, entre na sua conta."
+
+msgid "%s is installed. Pick it in Settings to use it."
+msgstr "O %s está instalado. Escolha-o em Configurações para usá-lo."
+
+msgid "%s is ready. Press %s to ask me anything."
+msgstr "O %s está pronto. Pressione %s para me perguntar qualquer coisa."
+
+msgid "%s is still going in the terminal after 15 minutes. When it ends, come back to Godot."
+msgstr "O %s ainda está rodando no terminal depois de 15 minutos. Quando terminar, volte ao Godot."
+
+msgid "Installing %s in a terminal window… %s"
+msgstr "Instalando o %s numa janela do terminal… %s"
+
+msgid "Pick an AI tool…"
+msgstr "Escolher uma ferramenta de IA…"
+
+msgid "Pick one…"
+msgstr "Escolha uma…"
+
+msgid "Pick the AI tool that answers you"
+msgstr "Escolha a ferramenta de IA que responde a você"
+
+msgid "Pick the AI tool that answers you first. It can be one you already pay for, or a model with a key."
+msgstr "Primeiro escolha a ferramenta de IA que responde a você. Pode ser uma que você já paga, ou um modelo com uma chave."
+
+msgid "Pick…"
+msgstr "Escolher…"
+
+msgid "Signing in to %s didn't finish. Show log has what it said."
+msgstr "A entrada no %s não terminou. Mostrar log tem o que ele disse."
+
+msgid "Signing in to %s in a terminal window… %s"
+msgstr "Entrando no %s numa janela do terminal… %s"
+
+msgid "%s couldn't be installed. Try Install… again, or install it from %s."
+msgstr "Não foi possível instalar o %s. Tente Instalar… de novo, ou instale-o por %s."
+
+msgid "Signing in to %s didn't finish. Try Sign in… again."
+msgstr "A entrada no %s não terminou. Tente Entrar… de novo."

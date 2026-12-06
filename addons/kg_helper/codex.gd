@@ -48,7 +48,7 @@ static func find_automatically() -> String:
 static func install_args() -> PackedStringArray:
 	if OS.get_name() == "Windows":
 		return PackedStringArray(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "irm https://chatgpt.com/codex/install.ps1 | iex"])
-	return PackedStringArray(["/bin/sh", "-c", "curl -fsSL https://chatgpt.com/codex/install.sh | sh"])
+	return PackedStringArray(["/bin/bash", "-c", "set -o pipefail; curl -fsSL https://chatgpt.com/codex/install.sh | sh"])
 
 
 static func model_from(saved: String) -> String:

@@ -3,6 +3,12 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Project-Id-Version: Knochengeist helper\n"
 
+msgid "%s couldn't be installed. Show log has what its installer said."
+msgstr ""
+
+msgid "%s couldn't be installed. Try Install… again, or install it from %s."
+msgstr ""
+
 msgid "%s didn't use your sign-in for this question, though it says you're signed in. Knochengeist may need an update. Show log has the details."
 msgstr ""
 
@@ -12,10 +18,22 @@ msgstr ""
 msgid "%s is busy for this model right now. Try again later, or pick another model in Settings."
 msgstr ""
 
+msgid "%s is installed. Next, sign in."
+msgstr ""
+
+msgid "%s is installed. Pick it in Settings to use it."
+msgstr ""
+
 msgid "%s is installed. Questions go to %s."
 msgstr ""
 
 msgid "%s is installed. Your first question checks that you're signed in."
+msgstr ""
+
+msgid "%s is ready. Press %s to ask me anything."
+msgstr ""
+
+msgid "%s is still going in the terminal after 15 minutes. When it ends, come back to Godot."
 msgstr ""
 
 msgid "%s isn't answering at %s. Make sure it's running, then open Settings again."
@@ -357,6 +375,9 @@ msgstr ""
 msgid "Install %s…"
 msgstr ""
 
+msgid "Installing %s in a terminal window… %s"
+msgstr ""
+
 msgid "Install…"
 msgstr ""
 
@@ -513,6 +534,21 @@ msgstr ""
 msgid "Peering through the walls..."
 msgstr ""
 
+msgid "Pick an AI tool…"
+msgstr ""
+
+msgid "Pick one…"
+msgstr ""
+
+msgid "Pick the AI tool that answers you"
+msgstr ""
+
+msgid "Pick the AI tool that answers you first. It can be one you already pay for, or a model with a key."
+msgstr ""
+
+msgid "Pick…"
+msgstr ""
+
 msgid "Rattling my bones..."
 msgstr ""
 
@@ -568,6 +604,15 @@ msgid "Sign in…"
 msgstr ""
 
 msgid "Signed in to %s"
+msgstr ""
+
+msgid "Signing in to %s didn't finish. Show log has what it said."
+msgstr ""
+
+msgid "Signing in to %s didn't finish. Try Sign in… again."
+msgstr ""
+
+msgid "Signing in to %s in a terminal window… %s"
 msgstr ""
 
 msgid "Somewhere else"

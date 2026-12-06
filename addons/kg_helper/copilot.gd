@@ -53,7 +53,7 @@ static func find_automatically() -> String:
 static func install_args() -> PackedStringArray:
 	if OS.get_name() == "Windows":
 		return PackedStringArray(["winget", "install", "GitHub.Copilot"])
-	return PackedStringArray(["/bin/sh", "-c", "curl -fsSL https://gh.io/copilot-install | bash"])
+	return PackedStringArray(["/bin/bash", "-c", "set -o pipefail; curl -fsSL https://gh.io/copilot-install | bash"])
 
 
 static func model_from(_saved: String) -> String:

@@ -13,6 +13,7 @@ signal more                      # at a long walk's pause, he wants it to go on
 signal rated(helped: bool, note: String)
 signal copied
 signal opened(address: String)
+signal offered(what: String)     # he pressed the button of an offer: "pick", "sign_in" or "show_log"
 
 const System := preload("system.gd")
 const Markdown := preload("markdown.gd")
@@ -34,6 +35,8 @@ var show_button: Button
 var close_button: Button
 var stop_button: Button
 var more_button: Button
+var offer_button: Button
+var offering := ""                # what the offer button does, sent with `offered`
 var for_course := false            # opened with the lesson line, so Stop opens it the same way
 var row: HBoxContainer
 var following := false             # the box under an answer, for a follow-up
@@ -99,7 +102,9 @@ func _init() -> void:
 	stop_button.pressed.connect(_stop)
 	more_button = _button(L.t("Keep going"), true)
 	more_button.pressed.connect(func(): more.emit())
-	for b in [ask_button, show_button, more_button, stop_button, close_button]:
+	offer_button = _button("", true)
+	offer_button.pressed.connect(func(): offered.emit(offering))
+	for b in [ask_button, show_button, more_button, offer_button, stop_button, close_button]:
 		row.add_child(b)
 	add_child(row)
 	rate_row = HBoxContainer.new()
@@ -252,6 +257,18 @@ func keep_going(clicks: int) -> void:
 	more_button.grab_focus()
 
 
+## Says what to do next, with one button that does it: pick an AI tool, sign in, or show the log.
+func offer(text: String, label: String, what: String) -> void:
+	_remember_focus()
+	_show(text, false, false)
+	offering = what
+	offer_button.text = label
+	offer_button.accessibility_name = label
+	offer_button.visible = true
+	_fit()
+	offer_button.grab_focus()
+
+
 ## A quiet line under the answer.
 func note(text: String) -> void:
 	say(words.text + "\n[color=#1c221d99]%s[/color]" % text.replace("[", "[lb]"), 300.0)
@@ -394,6 +411,7 @@ func _show(text: String, asking: bool, can_show: bool) -> void:
 	show_button.visible = can_show
 	stop_button.visible = false
 	more_button.visible = false
+	offer_button.visible = false
 	close_button.text = L.t("Close")
 	close_button.accessibility_name = close_button.text
 	close_button.visible = true

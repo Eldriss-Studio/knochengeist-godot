@@ -5,11 +5,12 @@ const L := preload("l10n.gd")
 
 const Brain := preload("brain.gd")
 
-enum { STATE, WHERE, INSTALL, SIGN_IN, ASK, SETTINGS, SHOW_LOGS, DEBUG_INFO, ABOUT, COURSE_PAGE, UPDATE, EXPLAIN_ERROR }
+enum { STATE, WHERE, INSTALL, SIGN_IN, ASK, SETTINGS, SHOW_LOGS, DEBUG_INFO, ABOUT, COURSE_PAGE, UPDATE, EXPLAIN_ERROR, PICK }
 
 const PLAN := 100                # the plan lines take ids from here on, one each
 
 const LINES := {
+	"unpicked": "Pick the AI tool that answers you",
 	"checking": "Looking for %s…",
 	"ready": "Using %s",
 	"missing": "%s not found",
@@ -37,6 +38,8 @@ static func fill(menu: PopupMenu, course_up: bool, claude: String, claude_path: 
 	menu.add_separator()
 	if update_to != "":
 		menu.add_item(L.t("Update to version %s…") % update_to, UPDATE)
+	if not course_up and claude == "unpicked":
+		menu.add_item(L.t("Pick an AI tool…"), PICK)
 	if not course_up and claude == "missing":
 		menu.add_item(L.t("Install %s…") % Brain.tool_name(), INSTALL)
 	if not course_up and claude == "signed_out":

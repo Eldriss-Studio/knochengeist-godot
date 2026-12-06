@@ -2,6 +2,12 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 67
+
+- **The first time, it asks which AI tool you use.** Until you pick one, the ghost checks nothing and installs nothing. Its card says "Pick the AI tool that answers you", and **Pick…** opens Settings at the AI list, where **Save** waits for your choice. It used to assume Claude Code. If you used the ghost before, it asks you once.
+- **Install closes its terminal window by itself.** The installer runs in a terminal you can watch, with a line under the ghost that counts the time. When it ends, the window closes and the ghost says what's next: sign in, or ask away. If it fails, the card says so, and Show log has the installer's last lines.
+- **Signing in to Codex or Copilot closes its window the same way.** Claude Code's sign-in still opens in its own window, which you close yourself.
+
 ## Version 66
 
 - **It's listed as Knochengeist in Project Settings > Plugins.** It was "Knochengeist helper". The pages on your Mac now tell you to tick Knochengeist, so the name you look for is the name Godot shows.

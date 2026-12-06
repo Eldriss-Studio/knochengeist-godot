@@ -8,10 +8,11 @@ const L := preload("l10n.gd")
 
 signal piece(text: String)
 signal done(text: String, problem: String)      # problem: "", "missing", "signed_out" or "failed"
-signal checked(state: String, path: String)     # state: "checking", "ready", "missing", "signed_out" or "not_there"
+signal checked(state: String, path: String)     # state: "unpicked", "checking", "ready", "missing", "signed_out" or "not_there"
 
 # What a problem says for a tool that doesn't word its own (each tool's adapter has its PROBLEMS); %s is the tool.
 const PROBLEMS := {
+	"unpicked": "Pick the AI tool that answers you first. It can be one you already pay for, or a model with a key.",
 	"missing": "%s isn't installed. Click the ghost and choose Install %s… from its menu. Then sign in once, and ask again.",
 	"signed_out": "%s isn't signed in. Click the ghost and choose Sign in to %s… from its menu. Then ask again.",
 	"failed": "That didn't work. Try again, or open Show log in the ghost's menu to see why.",
@@ -112,6 +113,11 @@ static func adapter() -> GDScript:
 
 static func tool() -> String:
 	return adapter().ID
+
+
+## Whether he has picked the AI tool that answers him. Until he has, nothing is checked or run.
+static func picked() -> bool:
+	return saved_setting(TOOL_SETTING) in TOOLS
 
 
 static func tool_name() -> String:
@@ -350,7 +356,10 @@ func _tool() -> GDScript:
 
 func check() -> void:
 	stop_check()
-	if state == "checking":
+	if not checking_tool and not picked():
+		_now("unpicked", "")
+		return
+	if state in ["checking", "unpicked"]:          # a tool just picked is looked for, and the menu says so
 		_now("checking", "")
 	var claude := find_for(_tool())
 	if claude == "" and OS.get_environment(_tool().ENV) == "" and OS.get_name() != "Windows":
@@ -450,7 +459,9 @@ func stop_check() -> void:
 
 
 func _now(new_state: String, path: String) -> void:
-	if new_state != "checking":
+	if new_state == "unpicked":
+		log_line("No AI tool picked yet: nothing is checked until one is.")
+	elif new_state != "checking":
 		log_line("%s check: %s %s" % [tool_name(), new_state, _short(path)])
 	state = new_state
 	checked.emit(state, path)
@@ -520,6 +531,9 @@ static func _language_name(locale: String) -> String:
 func ask(system: String, prompt: String) -> void:
 	system += language_line()
 	stop()
+	if not picked():
+		_finish.call_deferred("unpicked", question)
+		return
 	var claude := find_claude()
 	if claude == "" or not FileAccess.file_exists(claude):
 		_finish.call_deferred(_missing(), question)

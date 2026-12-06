@@ -68,6 +68,30 @@ var dot: Control
 var menu: PopupMenu
 var tools_menu: PopupMenu
 var course_shown := false
+const TERMINAL_RESULT := "in-terminal-result.txt"   # the closing terminal's report: its exit code, then its last lines
+const TERMINAL_LINES_KEPT := 20
+const TERMINAL_GIVE_UP_S := 15 * 60
+# The script around a terminal command on Mac and Linux. It runs the command, so he sees it work,
+# then writes its exit code and last lines where Godot looks, in one move so Godot never reads half.
+const CLOSING_SCRIPT := """#!/bin/sh
+# runs: {cmd}
+# result: {result}
+r='{result}'
+tty=$(tty)
+{ {cmd}; echo $? > "$r.code"; } 2>&1 | tee "$r.out"
+{ cat "$r.code" 2>/dev/null || echo 1; tail -n {kept} "$r.out"; } > "$r.part"
+rm -f "$r.code" "$r.out"
+mv "$r.part" "$r"
+{close}exit 0
+"""
+# The same on Windows. The console shows the command's own output; the result keeps its exit code, then
+# the last lines a second run of nothing could keep (cmd has no tee), so it says where to look instead.
+const WINDOWS_CLOSING_SCRIPT := "@echo off\r\nrem runs: {cmd}\r\nrem result: {result}\r\ncall {cmd}\r\n(echo %errorlevel%)>\"{result}.part\"\r\nmove /y \"{result}.part\" \"{result}\" >nul\r\n"
+# Terminal keeps a window open after its command ends. Once this script has ended, Terminal is asked to
+# close the window whose tab has this tty; nohup keeps the asking alive after the script's own exit.
+const CLOSE_ON_MAC := """nohup sh -c 'sleep 1; osascript -e "on run argv" -e "tell application \\"Terminal\\"" -e "set found to missing value" -e "repeat with w in windows" -e "repeat with t in tabs of w" -e "if tty of t is item 1 of argv then set found to w" -e "end repeat" -e "end repeat" -e "if found is not missing value then close found" -e "end tell" -e "end run" "$0"' "$tty" >/dev/null 2>&1 &
+"""
+const SETTLED := ["checking", "ready", "unpicked"]   # states coming back to Godot doesn't check again: nothing he did outside Godot changes them
 var claude_state := "checking"     # whether a question can be answered: the tool's state, or what its source still lacks
 var tool_state := "checking"       # the AI tool's own state, as its check found it
 var claude_path := ""
@@ -118,6 +142,10 @@ var answer_reachable := false    # Show me can lead to its first click: on scree
 var project := ""
 var ghost: Texture2D
 var note: Control                # a short line under the button: thinking, or done
+var in_terminal: GDScript         # the tool whose installer or sign-in runs in a terminal now
+var in_terminal_for := ""         # "install" or "sign_in"
+var in_terminal_since := 0.0      # when it started, in seconds since Godot started
+var after_terminal := ""          # what just finished in a terminal: the next check says what comes next
 var answer_plan: Array = []      # the last answer's plan, until he presses Show me
 var answer_closing := ""
 var walk                         # the walk-through (walk.gd)
@@ -210,6 +238,7 @@ func _enter_tree() -> void:
 	ask_box.closed.connect(walk.done_at_pause)
 	ask_box.stopped.connect(ask_stream.stop)
 	ask_box.stopped.connect(brain.stop)
+	ask_box.offered.connect(_offered)
 	ask_box.stopped.connect(_stopped)
 	EditorInterface.get_base_control().add_child(ask_box)
 	_make_button()
@@ -327,6 +356,8 @@ func _make_button() -> void:
 
 func _show_up(up: bool) -> void:
 	course_shown = up
+	if up and ask_box and ask_box.visible and ask_box.offering == "pick":
+		ask_box.close()                  # the course page answers: there's nothing to pick
 	dot.visible = up
 	var can := Menu.can_answer(up, claude_state)
 	button.modulate = Color(1, 1, 1, 1.0 if can else 0.5)
@@ -348,6 +379,8 @@ func _claude_checked(state: String, path: String) -> void:
 	claude_state = gap if gap != "" else state
 	claude_path = path
 	_show_up(course_shown)
+	if after_terminal != "" and state != "checking":
+		_say_what_next(state)
 	if state != "checking" and docs:
 		docs.start()                     # after the check, so the two don't compete when Godot starts
 		manual.start()
@@ -357,7 +390,7 @@ func _claude_checked(state: String, path: String) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_IN and brain and tool_state not in ["checking", "ready"]:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN and brain and tool_state not in SETTLED:
 		brain.check()
 
 
@@ -368,12 +401,9 @@ func _chose(id: int) -> void:
 		Menu.EXPLAIN_ERROR:
 			_explain_error()
 		Menu.SETTINGS:
-			var settings := Settings.new(brain, tool_state, docs)
-			settings.sign_in.connect(_sign_in)
-			settings.install.connect(_install)
-			settings.confirmed.connect(brain.check)
-			settings.saved_lacking.connect(func(why: String): _note(why, SAVED_LACKING_S))
-			EditorInterface.popup_dialog_centered(_closes_itself(settings))
+			_open_settings()
+		Menu.PICK:
+			_open_settings()
 		Menu.INSTALL:
 			_install()
 		Menu.SIGN_IN:
@@ -392,22 +422,168 @@ func _chose(id: int) -> void:
 			System.open(url + "/learn")
 
 
+func _open_settings() -> void:
+	var settings := Settings.new(brain, tool_state, docs)
+	settings.sign_in.connect(_sign_in)
+	settings.install.connect(_install)
+	settings.confirmed.connect(brain.check)
+	settings.saved_lacking.connect(func(why: String): _note(why, SAVED_LACKING_S))
+	EditorInterface.popup_dialog_centered(_closes_itself(settings))
+	if not Brain.picked():
+		settings.tool_list.grab_focus()      # what he came to do
+
+
+## What the button on an offer does: pick an AI tool, sign in, or show what went wrong.
+func _offered(what: String) -> void:
+	ask_box.close()
+	match what:
+		"pick":
+			_open_settings()
+		"sign_in":
+			_sign_in()
+		"show_log":
+			System.open(Brain.log_path())
+
+
+## After an installer or a sign-in ended in a terminal: what the check found, and what comes next.
+func _say_what_next(state: String) -> void:
+	after_terminal = ""
+	if state == "ready":
+		_note(L.t("%s is ready. Press %s to ask me anything.") % [Brain.tool_name(), Menu.ask_keys()], 10.0)
+	elif state == "signed_out":
+		ask_box.offer(L.t("%s is installed. Next, sign in.") % Brain.tool_name(), L.t("Sign in…"), "sign_in")
+		ask_box.position = _under_button(ask_box)
+	else:
+		_note(Brain.problem_text(state), 10.0)
+
+
+## The card that asks him to pick his AI tool, before anything is checked or run.
+func _offer_pick() -> void:
+	if hello and is_instance_valid(hello):
+		hello.queue_free()
+	ask_box.offer(Brain.problem_text("unpicked"), L.t("Pick…"), "pick")
+	ask_box.position = _under_button(ask_box)
+
+
 ## Signs in to this tool, or the one in use, in his own setup: Claude Code signs in when it's run,
 ## Codex with "codex login", Copilot with "copilot login".
 func _sign_in(tool: GDScript = null) -> void:
 	var adapter: GDScript = tool if tool else Brain.adapter()
-	_in_terminal(adapter.login_args(Brain.find_for(adapter)), L.t("Open a terminal, run %s, and sign in. Then ask again.") % adapter.LOGIN_HINT)
+	var run: PackedStringArray = adapter.login_args(Brain.find_for(adapter))
+	var by_hand := L.t("Open a terminal, run %s, and sign in. Then ask again.") % adapter.LOGIN_HINT
+	if run.size() == 1:
+		_in_terminal(run, by_hand)       # Claude Code signs in inside its own chat, which he closes himself
+	else:
+		_in_closing_terminal(adapter, "sign_in", run, by_hand)
 
 
 ## Runs this tool's own installer, or the one in use's, in a terminal he watches. Coming back to Godot
 ## checks again.
 func _install(tool: GDScript = null) -> void:
 	var adapter: GDScript = tool if tool else Brain.adapter()
-	_in_terminal(adapter.install_args(), L.t("Open a terminal and install %s from %s. Then ask again.") % [adapter.NAME, adapter.INSTALL_PAGE])
+	_in_closing_terminal(adapter, "install", adapter.install_args(), L.t("Open a terminal and install %s from %s. Then ask again.") % [adapter.NAME, adapter.INSTALL_PAGE])
+
+
+## Runs an installer or a sign-in in a terminal that closes itself when it ends, then says in Godot
+## how it went and what comes next. A small script around the command writes its exit code and its
+## last lines to RESULT, then closes its window.
+func _in_closing_terminal(adapter: GDScript, what: String, run: PackedStringArray, by_hand: String) -> void:
+	if in_terminal != null:
+		return                           # one at a time: the line under the ghost already says what runs
+	var dir := OS.get_user_data_dir().path_join("kg_helper")
+	DirAccess.make_dir_recursive_absolute(dir)
+	var result := dir.path_join(TERMINAL_RESULT)
+	DirAccess.remove_absolute(result)
+	var windows := OS.get_name() == "Windows"
+	if windows:
+		result = result.replace("/", "\\")    # cmd reads a forward slash as the start of an option
+	var script := dir.path_join("in-terminal" + (".cmd" if windows else ".command"))
+	if windows:
+		script = script.replace("/", "\\")
+	var file := FileAccess.open(script, FileAccess.WRITE)
+	if file == null:
+		_in_terminal(run, by_hand)
+		return
+	file.store_string(_closing_script(run, result, windows))
+	file.close()
+	if not windows:
+		OS.execute("chmod", ["+x", script])
+	var terminal := OS.get_environment("KG_HELPER_TERMINAL")
+	if terminal != "":
+		OS.create_process(terminal, [script])
+	elif OS.get_name() == "macOS":
+		OS.create_process("open", ["-a", "Terminal", script])
+	elif windows:
+		OS.create_process("cmd.exe", ["/c", "start", "", "cmd.exe", "/c", script])     # /c: the window closes when the script ends
+	elif not _in_terminal(PackedStringArray(["/bin/sh", script]), by_hand):
+		return                           # no terminal to open: the note says how to do it by hand
+	in_terminal = adapter
+	in_terminal_for = what
+	in_terminal_since = Time.get_ticks_msec() / 1000.0
+	_watch_terminal()
+
+
+## The script around a terminal command. Its first lines name the command and where it reports, so
+## anyone reading it (or a test's stand-in terminal) sees both.
+static func _closing_script(run: PackedStringArray, result: String, windows: bool) -> String:
+	if windows:
+		var line := " ".join(Array(run).map(func(part: String): return ('"%s"' % part) if part.contains(" ") else part))
+		return WINDOWS_CLOSING_SCRIPT.format({"cmd": line, "result": result, "kept": TERMINAL_LINES_KEPT})
+	var quoted := PackedStringArray()
+	for part in run:
+		quoted.append("'%s'" % part.replace("'", "'\\''"))
+	var cmd := " ".join(quoted)
+	return CLOSING_SCRIPT.format({"cmd": cmd, "result": result.replace("'", "'\\''"), "kept": TERMINAL_LINES_KEPT, "close": CLOSE_ON_MAC if OS.get_name() == "macOS" else ""})
+
+
+## While a terminal command runs: a ticking line under the ghost, then what it came to.
+func _watch_terminal() -> void:
+	if in_terminal == null:
+		return
+	var result := OS.get_user_data_dir().path_join("kg_helper").path_join(TERMINAL_RESULT)
+	var waited := Time.get_ticks_msec() / 1000.0 - in_terminal_since
+	if FileAccess.file_exists(result):
+		_terminal_ended(FileAccess.get_file_as_string(result))
+		DirAccess.remove_absolute(result)
+		return
+	if waited > TERMINAL_GIVE_UP_S:
+		_note(L.t("%s is still going in the terminal after 15 minutes. When it ends, come back to Godot.") % in_terminal.NAME, 10.0)
+		in_terminal = null
+		return
+	var line := (L.t("Installing %s in a terminal window… %s") if in_terminal_for == "install" else L.t("Signing in to %s in a terminal window… %s")) % [in_terminal.NAME, "%d:%02d" % [int(waited) / 60, int(waited) % 60]]
+	if note and is_instance_valid(note) and note.get_meta("terminal", false):
+		note.say(line, 250.0)
+	else:
+		_note(line, TERMINAL_GIVE_UP_S)
+		note.set_meta("terminal", true)
+	get_tree().create_timer(1.0).timeout.connect(_watch_terminal)
+
+
+func _terminal_ended(said: String) -> void:
+	var lines := said.strip_edges().split("\n")
+	var ok := lines.size() > 0 and lines[0].strip_edges() == "0"
+	var tool := in_terminal
+	var what := in_terminal_for
+	in_terminal = null
+	if note and is_instance_valid(note) and note.get_meta("terminal", false):
+		note.queue_free()
+	Brain.log_line("%s %s %s. Its last lines: %s" % [tool.NAME, "installer" if what == "install" else "sign-in", "finished" if ok else "failed", " / ".join(lines.slice(1)).strip_edges()])
+	if not ok and lines.size() > 1:
+		ask_box.offer((L.t("%s couldn't be installed. Show log has what its installer said.") if what == "install" else L.t("Signing in to %s didn't finish. Show log has what it said.")) % tool.NAME, L.t("Show log"), "show_log")
+		ask_box.position = _under_button(ask_box)
+		return
+	if not ok:                           # Windows keeps no lines of what it said
+		_note((L.t("%s couldn't be installed. Try Install… again, or install it from %s.") % [tool.NAME, tool.INSTALL_PAGE]) if what == "install" else (L.t("Signing in to %s didn't finish. Try Sign in… again.") % tool.NAME), 12.0)
+		return
+	if tool != Brain.adapter() or not Brain.picked():
+		_note(L.t("%s is installed. Pick it in Settings to use it.") % tool.NAME, 8.0)
+		return
+	after_terminal = what
+	brain.check()
 
 
 ## Opens a terminal running this command line; `by_hand` says what to do when there is no terminal.
-func _in_terminal(run: PackedStringArray, by_hand: String) -> void:
+func _in_terminal(run: PackedStringArray, by_hand: String) -> bool:
 	var terminal := OS.get_environment("KG_HELPER_TERMINAL")
 	if terminal != "":
 		OS.create_process(terminal, run)
@@ -416,7 +592,7 @@ func _in_terminal(run: PackedStringArray, by_hand: String) -> void:
 			OS.create_process("open", ["-a", "Terminal", run[0]])
 		else:
 			# Terminal opens a file, not a command line: a small .command file runs it.
-			var script := OS.get_user_data_dir().path_join("kg_helper").path_join("in-terminal.command")
+			var script := OS.get_user_data_dir().path_join("kg_helper").path_join("plain-terminal.command")
 			DirAccess.make_dir_recursive_absolute(script.get_base_dir())
 			var file := FileAccess.open(script, FileAccess.WRITE)
 			if file:
@@ -439,8 +615,10 @@ func _in_terminal(run: PackedStringArray, by_hand: String) -> void:
 				var args := PackedStringArray([app[1]])
 				args.append_array(run)
 				OS.create_process(found, args)
-				return
+				return true
 		_note(by_hand, 10.0)
+		return false
+	return true
 
 
 static func _on_path(app: String) -> String:
@@ -453,7 +631,7 @@ static func _on_path(app: String) -> String:
 func _run_claude(system: String, prompt: String) -> void:
 	var claude := Brain.find_claude()
 	var settings := EditorInterface.get_editor_settings()
-	if not FileAccess.file_exists(claude) or settings.get_project_metadata("knochengeist", "claude_allowed", "") == Brain.consent_key():
+	if not Brain.picked() or not FileAccess.file_exists(claude) or settings.get_project_metadata("knochengeist", "claude_allowed", "") == Brain.consent_key():
 		brain.ask(system, prompt)          # with no Claude Code, the brain says how to install it
 		return
 	if is_instance_valid(consent_window):
@@ -526,7 +704,8 @@ func _show_past(i: int) -> void:
 	if i >= found.size():
 		return
 	var record: Dictionary = found[i]
-	_open_ask()
+	if not _open_ask():
+		return
 	answer_said = str(record.get("question", ""))
 	answer_record = str(record.get("id", ""))
 	answer_plan = []
@@ -633,6 +812,9 @@ func _closes_itself(dialog: AcceptDialog) -> AcceptDialog:
 
 
 func _say_hello() -> void:
+	if not course_shown and claude_state == "unpicked":
+		_offer_pick()                     # every start until he picks: it's the one thing to do first
+		return
 	var settings := EditorInterface.get_editor_settings()
 	if settings.get_project_metadata("knochengeist", "said_hello", false):
 		return
@@ -755,7 +937,11 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func _open_ask() -> void:
+## Opens the card for a question. False when it asks him to pick an AI tool first instead.
+func _open_ask() -> bool:
+	if not course_shown and claude_state == "unpicked":
+		_offer_pick()
+		return false
 	if hello and is_instance_valid(hello):
 		hello.queue_free()
 	walk.done_at_pause()            # a new question at a long walk's pause ends that walk
@@ -765,6 +951,7 @@ func _open_ask() -> void:
 	_stop_pointing()
 	ask_box.open(app_up)
 	ask_box.position = _under_button(ask_box)
+	return true
 
 
 # Opens the card with a question about what he right-clicked, ready to send or change.
@@ -796,7 +983,8 @@ func _ask_about(kind: String, what: Dictionary) -> void:
 			question = L.t("Explain this code from %s.") % what["path"] if what["path"] != "" else L.t("Explain this code.")
 			about = "They are asking about these lines%s:\n```gdscript\n%s\n```" % [(" of " + what["path"]) if what["path"] != "" else "", kept]
 			note = L.t_n("With %d selected line.", "With %d selected lines.", mini(lines.size(), CODE_LINES_KEPT)) % mini(lines.size(), CODE_LINES_KEPT)
-	_open_ask()
+	if not _open_ask():
+		return
 	asking_about = about
 	ask_box.ask_about(question, note)
 
@@ -973,6 +1161,9 @@ func _brain_done(whole: String, problem: String) -> void:
 		_next_reply({"say": said.strip_edges(), "target": target if target != "" else null, "steps": steps, "closing": plan["closing"]})
 		return
 	if asked_for != "ask":
+		return
+	if problem == "unpicked":
+		_offer_pick()
 		return
 	if problem != "":
 		ask_box.failed(brain.problem_message(problem))

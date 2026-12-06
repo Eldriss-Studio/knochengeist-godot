@@ -71,6 +71,8 @@ var memory_note: Label
 var model_box: LineEdit
 var effort_hint: Label             # for a tool that decides how long it thinks
 var where_heading: Label
+var choosing := false             # nothing picked yet: the list says Pick one…, and the rest waits for his choice
+var waiting: Dictionary = {}       # what the rest of the AI part showed, kept while he picks
 var less_motion: CheckBox
 var check_updates: CheckBox
 var pick: EditorFileDialog
@@ -94,6 +96,10 @@ func _init(brain = null, claude_state := "", docs = null) -> void:
 	box.add_child(_heading(L.t("AI")))
 	tool_list = OptionButton.new()
 	picked_source = Sources.current()
+	choosing = not Brain.picked()
+	if choosing:
+		tool_list.add_item(L.t("Pick one…"))
+		choices.append([])
 	for group in GROUPS:
 		var heading: String = group[0]
 		tool_list.add_separator(L.t(heading))
@@ -105,6 +111,10 @@ func _init(brain = null, claude_state := "", docs = null) -> void:
 			choices.append([tool, source])
 	tool_list.select(_choice_of(picked, picked_source))
 	tool_list.item_selected.connect(func(i: int):         # a heading can't be picked
+		if choices[i].is_empty():
+			return
+		if choosing:
+			_picked_at_last()
 		if choices[i][SOURCE] != "":
 			picked_source = choices[i][SOURCE]
 		_pick(choices[i][TOOL]))
@@ -173,6 +183,8 @@ func _init(brain = null, claude_state := "", docs = null) -> void:
 	box.add_child(row)
 	how = _quiet("")
 	box.add_child(how)
+	for part in [status_box, pair, where_heading, row, how]:
+		waiting[part] = true
 	less_motion = CheckBox.new()
 	less_motion.text = L.t("Reduce motion")
 	less_motion.button_pressed = Brain.less_motion()
@@ -191,7 +203,27 @@ func _init(brain = null, claude_state := "", docs = null) -> void:
 	for b in [change, automatic, less_motion, check_updates, remove_key, get_ok_button(), cancel]:
 		_named(b)
 	confirmed.connect(_save)
-	_pick(picked)
+	if choosing:
+		_wait_for_pick()
+	else:
+		_pick(picked)
+
+
+## Nothing is picked yet: only the AI list shows, at Pick one…, and Save waits for his choice.
+func _wait_for_pick() -> void:
+	tool_list.select(0)
+	for part in waiting:
+		waiting[part] = part.visible
+		part.visible = false
+	source_box.visible = false
+	get_ok_button().disabled = true
+
+
+func _picked_at_last() -> void:
+	choosing = false
+	for part in waiting:
+		part.visible = waiting[part]
+	get_ok_button().disabled = false
 
 
 # Who answers: the AI, its plan and sign-in, and how much of its limit is used.
@@ -199,7 +231,7 @@ func _init(brain = null, claude_state := "", docs = null) -> void:
 func _pick(tool: GDScript) -> void:
 	picked = tool
 	_stop_preview()
-	if picked != Brain.adapter():             # checked at once: whether it's there and signed in shouldn't wait for Save
+	if picked != Brain.adapter() or not Brain.picked():             # checked at once: whether it's there and signed in shouldn't wait for Save
 		preview = Brain.new()
 		preview.checking_tool = picked
 		preview_state = "checking"
@@ -224,7 +256,7 @@ func _show_status() -> void:
 	var tool_name: String = picked.NAME
 	if brain_ref == null:
 		return
-	var in_use := picked == Brain.adapter()
+	var in_use := picked == Brain.adapter() and Brain.picked()      # nothing saved yet: what's picked is only a preview
 	var source = brain_ref if in_use else preview
 	var state := tool_state if in_use else preview_state
 	var lines: PackedStringArray = source.plan_lines()
@@ -374,12 +406,15 @@ func _typed_model() -> String:
 	return model_box.text.strip_edges()
 
 
-# The AI list's item for this tool and source; Claude's own plan when nothing matches (never a heading).
+# The AI list's item for this tool and source; the first tool when nothing matches (never a heading).
 func _choice_of(tool: GDScript, source: String) -> int:
 	for i in choices.size():
 		if not choices[i].is_empty() and choices[i][TOOL] == tool and (tool != Brain.Claude or choices[i][SOURCE] == source):
 			return i
-	return 1
+	for i in choices.size():
+		if not choices[i].is_empty():
+			return i
+	return 0
 
 
 func _source_section(box: VBoxContainer) -> void:
