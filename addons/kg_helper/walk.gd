@@ -77,9 +77,9 @@ func point(id: String, text: String) -> void:
 		h.note.queue_free()
 	walk_target = id
 	var field_now = (h.fields[id] as WeakRef).get_ref() if h.fields.has(id) else null
-	if field_now and _is_leftover((field_now as LineEdit).text, id, text):
+	if field_now is LineEdit and _is_leftover((field_now as LineEdit).text, id, text):
 		(field_now as LineEdit).clear()       # the dialog kept the last search: what he types now would only add to it
-	walk_typed = (field_now as LineEdit).text if field_now else ""      # what's already there isn't new typing
+	walk_typed = Hidden.Screen.box_text(field_now) if field_now else ""      # what's already there isn't new typing
 	typed_changed = false
 	prefilled_for = 0.0
 	typed_for = 0.0
@@ -250,8 +250,8 @@ func tick(delta: float) -> void:
 	# a text field he was pointed at: once he has typed and paused, go on
 	if walk_ask != 0 and h.fields.has(walk_target) and next_in < 0.0:
 		var field = (h.fields[walk_target] as WeakRef).get_ref()
-		if field and (field as LineEdit).text != walk_typed:
-			walk_typed = (field as LineEdit).text
+		if field and Hidden.Screen.box_text(field) != walk_typed:
+			walk_typed = Hidden.Screen.box_text(field)
 			typed_changed = true
 			typed_for = 0.0
 		elif field and not typed_changed and walk_typed != "" and typed_in.get(walk_target, "") == walk_typed:
@@ -266,7 +266,8 @@ func tick(delta: float) -> void:
 		elif field and typed_changed and walk_typed != "":
 			typed_for += delta
 			if typed_for > 1.2:
-				walk_clicked.append("typed \"%s\" in %s" % [walk_typed, str(h.labels.get(walk_target, "the field"))])
+				var where := str(h.labels.get(walk_target, "the field"))
+				walk_clicked.append("typed \"%s\" in %s" % [walk_typed, where] if field is LineEdit else "set %s to %s" % [where, walk_typed])
 				typed_in[walk_target] = walk_typed
 				typed_changed = false             # counted once; waiting for the next click mustn't count it again
 				stop_pointing()

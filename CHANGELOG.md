@@ -2,6 +2,10 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 68
+
+- **Show me can now point at a number box or a slider outside an Inspector property.** It finds them by name, for example by their tooltip. Typing a value or moving the slider completes the step. A text box with no hint is found by the label beside it. When a slider and a number box share a name, the ghost rings the number box. No new kind of data is sent, because these are names Godot gives its own controls, so you are not asked for consent again.
+
 ## Version 67
 
 - **The first time, it asks which AI tool you use.** Until you pick one, the ghost checks nothing and installs nothing. Its card says "Pick the AI tool that answers you", and **Pick…** opens Settings at the AI list, where **Save** waits for your choice. It used to assume Claude Code. If you used the ghost before, it asks you once.
@@ -11,6 +15,10 @@ The helper's versions, newest first. The version is the one in `addons/kg_helper
 ## Version 66
 
 - **It's listed as Knochengeist in Project Settings > Plugins.** It was "Knochengeist helper". The pages on your Mac now tell you to tick Knochengeist, so the name you look for is the name Godot shows.
+- **A Show me walk now reads Godot's message boxes, and it no longer says it finished when Godot refused the last click.** Long walks also no longer stop at click 15.
+- **The consent text has a new line, and you are asked once more.** The new line says that the ghost may send the text of a Godot message box to your AI tool.
+- **A click on a dock tab in a Show me walk is now told to your AI tool by its name.** A tab that is a step, like the Signals tab of the Node dock, is listed as `the "Signals" tab`. Before, its line in the list of clicks was empty.
+- **A node with "|" in its name can now be a step in a Show me walk.** The ghost finds the row, its icons, and rows in lists, and the ring lands on the real row.
 
 ## Version 65
 

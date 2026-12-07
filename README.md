@@ -113,7 +113,7 @@ If you're taking a Knochengeist course and its course page is running on your co
 
 | Version | Godot |
 |---|---|
-| 51 to 67 | 4.6 and newer |
+| 51 to 68 | 4.6 and newer |
 | 28 to 50 | 4.7 and newer |
 | 24 to 27 | 4.6 and newer (tested on 4.7) |
 

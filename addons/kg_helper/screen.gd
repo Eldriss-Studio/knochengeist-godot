@@ -146,15 +146,17 @@ func read(project: String, own_button: Control, ask_box: Control) -> Dictionary:
 			item = item.get_next_in_tree()
 	for other_list in plain_lists.filter(func(list): return not _in_script_editor(list)):
 		_add_list_rows(targets, other_list, front)
-	for f in shown.filter(func(c): return c is LineEdit):
-		var field: LineEdit = f
-		if field.secret:
-			continue
+	var boxes := shown.filter(is_box)
+	# a slider often shares its name with the number box beside it: the box he types in is listed first and wins
+	for f in boxes.filter(func(b): return not (b is Slider)) + boxes.filter(func(b): return b is Slider):
+		var field: Control = f
 		var hint := box_name(field)
-		if hint == "" and front is AcceptDialog:
+		if field is Slider and fields.has("field:" + hint):
+			continue
+		if hint == "" and front is AcceptDialog and field is LineEdit and not (field.get_parent() is SpinBox):
 			hint = "Search"           # a dialog's unnamed box is its search box
-		if here.call(field) and field.editable and hint != "" and not (ask_box and ask_box.is_ancestor_of(field)):
-			_add(targets, "field:" + hint, "the \"%s\" text field" % hint, _control_place(field), front, field)
+		if here.call(field) and can_be_changed(field) and hint != "" and not (ask_box and ask_box.is_ancestor_of(field)):
+			_add(targets, "field:" + hint, _box_kind(field) % hint, _control_place(field), front, field)
 			fields["field:" + hint] = weakref(field)
 	for p in shown.filter(func(c): return c is EditorProperty):
 		var prop: EditorProperty = p
@@ -198,22 +200,72 @@ static func button_name(b: BaseButton) -> String:
 	if name == "" and b is Button:
 		name = (b as Button).text.strip_edges()
 	if name == "" and not _in_property(b):
-		var for_readers = b.get("accessibility_name")      # Godot 4.5 and later
-		name = str(for_readers).get_slice("\n", 0).strip_edges() if for_readers != null else ""
-		if name.length() > LONGEST_READER_NAME:
-			name = ""
+		name = _name_for_readers(b)
 	return in_a_step(name)
+
+
+static func _name_for_readers(control: Control) -> String:
+	var for_readers = control.get("accessibility_name")      # Godot 4.5 and later
+	var name := str(for_readers).get_slice("\n", 0).strip_edges() if for_readers != null else ""
+	return name if name.length() <= LONGEST_READER_NAME else ""
 
 
 const LONGEST_LABEL := 40
 
 
-## What a text box is called: its hint, else the label right before it in its row.
-static func box_name(box: LineEdit) -> String:
-	var hint := box.placeholder_text.strip_edges()
-	if hint == "" and not _in_property(box):
-		hint = _label_before(box.get_parent() if box.get_parent() is SpinBox else box)
-	return in_a_step(hint)
+## A box he types in or drags: a text box that is not a password, a slider, or Godot's own number box. A plain
+## number box (SpinBox) counts through the text box inside it.
+static func is_box(control) -> bool:
+	return (control is LineEdit and not (control as LineEdit).secret) or control is Slider or control is EditorSpinSlider
+
+
+## What a box is called: a text box by its hint; a number box or a slider by its tooltip; else the name Godot
+## gives it for screen readers; else, for a box he types in, the label right before it in its row. Inside a
+## property only a text box's hint counts.
+static func box_name(box: Control) -> String:
+	var name := (box as LineEdit).placeholder_text.strip_edges() if box is LineEdit else ""
+	if name == "" and not _in_property(box):
+		var named: Control = box.get_parent() if box.get_parent() is SpinBox else box
+		if named is Range:
+			name = named.tooltip_text.get_slice("\n", 0).strip_edges()
+			if name.length() > LONGEST_READER_NAME or _is_only_a_value(name):
+				name = ""
+		if name == "" and named is EditorSpinSlider:
+			name = (named as EditorSpinSlider).label.strip_edges()
+		if name == "":
+			name = _name_for_readers(named)
+		if name == "" and box is LineEdit:
+			name = _label_before(named)       # a label names the box he types in, not the slider beside it
+	return in_a_step(name)
+
+
+## What a box holds now: a text box's text, or a slider's or number box's value.
+static func box_text(box: Control) -> String:
+	if box is LineEdit:
+		return (box as LineEdit).text
+	var value := (box as Range).value if box is Range else 0.0
+	return str(int(value)) if value == floorf(value) else str(value)
+
+
+static func _box_kind(box: Control) -> String:
+	if box is Slider:
+		return "the \"%s\" slider"
+	return "the \"%s\" number box" if box is EditorSpinSlider or box.get_parent() is SpinBox else "the \"%s\" text field"
+
+
+## Whether he can type in or drag a box now. Anything that is not a box cannot be changed.
+static func can_be_changed(box: Control) -> bool:
+	if box is LineEdit:
+		return (box as LineEdit).editable
+	if box is Slider:
+		return (box as Slider).editable
+	return box is EditorSpinSlider and not (box as EditorSpinSlider).read_only
+
+
+## "0.0 dB", "100 %": a tooltip that only repeats the value changes as he drags, so it is no name.
+static func _is_only_a_value(name: String) -> bool:
+	var value := RegEx.create_from_string("^[-+]?[0-9][0-9.,]*\\s*\\S{0,3}$")
+	return value.search(name) != null
 
 
 static func _label_before(box_in_row: Control) -> String:

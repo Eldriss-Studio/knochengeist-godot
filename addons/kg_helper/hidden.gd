@@ -270,6 +270,7 @@ static func _thing(id: String) -> Control:
 	var kind := id.get_slice(":", 0)
 	var name := id.substr(kind.length() + 1)
 	var all: Array = []
+	var slider: Control = null
 	_every(EditorInterface.get_base_control(), all)
 	for c in all:
 		match kind:
@@ -277,12 +278,14 @@ static func _thing(id: String) -> Control:
 				if c is BaseButton and not (c as BaseButton).disabled and _same(Screen.button_name(c), name):
 					return c
 			"field":
-				if c is LineEdit and not (c as LineEdit).secret and _same(Screen.box_name(c), name):
-					return c
+				if Screen.is_box(c) and Screen.can_be_changed(c) and _same(Screen.box_name(c), name):
+					if not (c is Slider):
+						return c
+					slider = slider if slider else c      # the box he types in wins over a slider of the same name
 			"prop":
 				if c is EditorProperty and str((c as EditorProperty).get_edited_property()) == name:
 					return c
-	return null
+	return slider
 
 
 static func _every(node: Node, into: Array) -> void:
