@@ -699,6 +699,9 @@ msgstr ""
 msgid "This runs through Claude Code on this computer. You don't need a Claude plan."
 msgstr ""
 
+msgid "This section:"
+msgstr ""
+
 msgid "This tab:"
 msgstr ""
 

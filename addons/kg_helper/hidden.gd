@@ -11,6 +11,7 @@ const SUBMENU := "submenu"
 const ITEM := "item"          # an open menu's item: the step itself
 const TAB := "tab"
 const SECTION := "section"
+const HEADER_HEIGHT := 28.0
 const LINE := "line"
 const LINE_ID := "item:line "
 const FUNC_ID := "item:func "
@@ -32,6 +33,8 @@ static func way_in(id: String) -> Dictionary:
 		found = _tab(id)
 	if found.is_empty():
 		found = _hiding(id)
+	if found.is_empty():
+		found = _section(id)
 	return found
 
 
@@ -186,7 +189,7 @@ static func _menu_path(menu: PopupMenu, named: String) -> Array:
 # dropdown says "CapsuleMesh" under a "New" heading. An entry that only opens another menu is no choice.
 static func _choice(id: String) -> Dictionary:
 	var kind := id.get_slice(":", 0)
-	if kind in ["prop", "row", "field", "tab"]:
+	if kind in ["prop", "row", "field", "tab", "section"]:
 		return {}
 	var named := id.substr(id.rfind(">") + 1) if kind == "menu" else id.substr(id.find(":") + 1)
 	for wanted in [named, _without_new(named)]:
@@ -299,9 +302,31 @@ static func _is_closed_page(node: Node) -> bool:
 	return parent is TabContainer and node is Control and not (node as Control).visible and (parent as Control).is_visible_in_tree()
 
 
+static func _section(id: String) -> Dictionary:
+	if not id.begins_with("section:"):
+		return {}
+	var section := _thing(id)
+	if section == null or not section.is_visible_in_tree():
+		return {}
+	var ref := weakref(section)
+	return {"kind": SECTION, "name": section.tooltip_text, "section": section, "is_the_step": true, "place": func():
+		var s := ref.get_ref() as Control
+		return header_of(s) if s and s.is_visible_in_tree() else null}
+
+
+## The strip at the top of an Inspector section that he clicks to open or fold it.
+static func header_of(section: Control) -> Rect2:
+	var whole := section.get_global_rect()
+	return Rect2(whole.position, Vector2(whole.size.x, minf(whole.size.y, HEADER_HEIGHT * EditorInterface.get_editor_scale())))
+
+
+static func is_open(section: Control) -> bool:
+	return (section.call("get_vbox") as Control).visible
+
+
 # An Inspector section he can see, folded shut (its section name is in its tooltip).
 static func _is_folded_section(node: Node) -> bool:
-	return node.get_class() == "EditorInspectorSection" and not (node.call("get_vbox") as Control).visible and (node as Control).is_visible_in_tree()
+	return node.get_class() == "EditorInspectorSection" and not is_open(node) and (node as Control).is_visible_in_tree()
 
 
 # The control a step's id names, among every control in the editor's own window (not its dialogs
@@ -311,6 +336,7 @@ static func _thing(id: String) -> Control:
 	var name := id.substr(kind.length() + 1)
 	var all: Array = []
 	var slider: Control = null
+	var out_of_sight: Control = null
 	_every(EditorInterface.get_base_control(), all)
 	for c in all:
 		match kind:
@@ -325,7 +351,12 @@ static func _thing(id: String) -> Control:
 			"prop":
 				if c is EditorProperty and str((c as EditorProperty).get_edited_property()) == name:
 					return c
-	return slider
+			"section":
+				if c.get_class() == "EditorInspectorSection" and _same(c.tooltip_text, name):
+					if (c as Control).is_visible_in_tree():
+						return c
+					out_of_sight = out_of_sight if out_of_sight else c      # the one he can see wins over one of the same name in a folded section
+	return slider if slider else out_of_sight
 
 
 static func _every(node: Node, into: Array) -> void:

@@ -704,6 +704,9 @@ msgstr "Não encontro %s na sua tela. Vou procurar outro jeito."
 msgid "Open:"
 msgstr "Abra:"
 
+msgid "This section:"
+msgstr "Esta seção:"
+
 msgid "This tab:"
 msgstr "Esta aba:"
 

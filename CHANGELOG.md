@@ -2,6 +2,11 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 70
+
+- **The hello, a note, the card and a step label no longer cover each other.** The hello leaves before anything else speaks. A note that comes while the card is open is a quiet line under the answer, and an error offer waits until you close the card. You can drag the card by its edge, and a double-click on the edge puts it back. A Show me step label now shows all its words at once, and it stays off the ringed thing and the list beside it when there is room.
+- **A Show me step can now name an Inspector section.** The ghost rings the header of a section, like Transform, and a click on it opens or folds the section. With only the keyboard, Enter does the same.
+
 ## Version 69
 
 - **You can now do a tab step in a Show me walk with only the keyboard.** When a walk rings a tab, like the Signals tab of the Node dock, press Enter to open it and the walk goes on. Before, nothing had the keyboard and the walk was stuck.

@@ -115,6 +115,7 @@ var was_playing := false
 var last_error := {}
 var errors_in := 0.0
 const LOOK_FOR_ERRORS_S := 1.0
+const HELLO_WAITS_S := 2.0
 const OFFER_S := 12.0   # names still not in his Godot after the retry: the card says to check them            # the record of the answer on the card, for whether it helped and how the walk ended
 const SHARED_UNHELPFUL := 5
 var docs: Node
@@ -452,17 +453,15 @@ func _say_what_next(state: String) -> void:
 		_note(L.t("%s is ready. Press %s to ask me anything.") % [Brain.tool_name(), Menu.ask_keys()], 10.0)
 	elif state == "signed_out":
 		ask_box.offer(L.t("%s is installed. Next, sign in.") % Brain.tool_name(), L.t("Sign in…"), "sign_in")
-		ask_box.position = _under_button(ask_box)
+		_place_card()
 	else:
 		_note(Brain.problem_text(state), 10.0)
 
 
 ## The card that asks him to pick his AI tool, before anything is checked or run.
 func _offer_pick() -> void:
-	if hello and is_instance_valid(hello):
-		hello.queue_free()
 	ask_box.offer(Brain.problem_text("unpicked"), L.t("Pick…"), "pick")
-	ask_box.position = _under_button(ask_box)
+	_place_card()
 
 
 ## Signs in to this tool, or the one in use, in his own setup: Claude Code signs in when it's run,
@@ -555,7 +554,8 @@ func _watch_terminal() -> void:
 		note.say(line, 250.0)
 	else:
 		_note(line, TERMINAL_GIVE_UP_S)
-		note.set_meta("terminal", true)
+		if note:
+			note.set_meta("terminal", true)
 	get_tree().create_timer(1.0).timeout.connect(_watch_terminal)
 
 
@@ -570,7 +570,7 @@ func _terminal_ended(said: String) -> void:
 	Brain.log_line("%s %s %s. Its last lines: %s" % [tool.NAME, "installer" if what == "install" else "sign-in", "finished" if ok else "failed", " / ".join(lines.slice(1)).strip_edges()])
 	if not ok and lines.size() > 1:
 		ask_box.offer((L.t("%s couldn't be installed. Show log has what its installer said.") if what == "install" else L.t("Signing in to %s didn't finish. Show log has what it said.")) % tool.NAME, L.t("Show log"), "show_log")
-		ask_box.position = _under_button(ask_box)
+		_place_card()
 		return
 	if not ok:                           # Windows keeps no lines of what it said
 		_note((L.t("%s couldn't be installed. Try Install… again, or install it from %s.") % [tool.NAME, tool.INSTALL_PAGE]) if what == "install" else (L.t("Signing in to %s didn't finish. Try Sign in… again.") % tool.NAME), 12.0)
@@ -711,7 +711,7 @@ func _show_past(i: int) -> void:
 	answer_plan = []
 	thread = [{"question": answer_said, "answer": str(record.get("answer", ""))}]
 	ask_box.answered(str(record.get("answer", "")).replace("[lb]", "["), false)     # answers kept before version 56 were stored escaped
-	ask_box.position = _under_button(ask_box)
+	_place_card()
 
 
 # The answers he marked as not helpful, as he'll see them before copying.
@@ -818,6 +818,9 @@ func _say_hello() -> void:
 	var settings := EditorInterface.get_editor_settings()
 	if settings.get_project_metadata("knochengeist", "said_hello", false):
 		return
+	if ask_box.visible or (note and is_instance_valid(note)):
+		get_tree().create_timer(HELLO_WAITS_S).timeout.connect(_say_hello)      # something else is speaking: the hello waits its turn
+		return
 	settings.set_project_metadata("knochengeist", "said_hello", true)
 	var scale := EditorInterface.get_editor_scale()
 	hello = Bubble.new()
@@ -834,9 +837,11 @@ func _say_hello() -> void:
 func _process(delta: float) -> void:
 	if url == "":
 		return
-	for card in [note, hello, ask_box]:       # the cards under the button grow as their words change: keep them inside the window
+	for card in [note, hello]:       # the bubbles under the button grow as their words change: keep them inside the window
 		if card and is_instance_valid(card) and card.visible:
 			card.position = _under_button(card)
+	if ask_box.visible:
+		_place_card()
 	walk.tick(delta)
 	errors_in -= delta
 	if errors_in <= 0.0:
@@ -880,8 +885,14 @@ func _next_reply(reply: Dictionary) -> void:
 
 # A short line under the helper's button, for a few seconds.
 func _note(text: String, seconds: float, working := false) -> void:
+	_hello_leaves()
 	if note and is_instance_valid(note):
 		note.queue_free()
+	note = null
+	if ask_box.visible:
+		if text != "":
+			ask_box.aside(text)       # a bubble here would be drawn over the answer
+		return
 	note = Bubble.new()
 	note.mascot = ghost
 	if text == "" or working:
@@ -898,7 +909,25 @@ func _offer_more(clicks: int) -> void:
 	if note and is_instance_valid(note):
 		note.queue_free()
 	ask_box.keep_going(clicks)
-	ask_box.position = _under_button(ask_box)
+	_place_card()
+
+
+# Only one of the hello, a note and the card speaks under the button.
+func _hello_leaves() -> void:
+	if hello and is_instance_valid(hello):
+		hello.queue_free()
+	hello = null
+
+
+func _place_card() -> void:
+	_hello_leaves()
+	if note and is_instance_valid(note):
+		if note.get_meta("error_offer", false):
+			error_offered = false         # he never got to click it: it comes back when the card closes
+			errors_seen = maxi(0, errors_seen - 1)
+		note.queue_free()
+		note = null
+	ask_box.position = ask_box.place(_under_button(ask_box))
 
 
 # Frees a card after a while, unless something freed it sooner. The timer keeps the card's id, not the
@@ -942,15 +971,13 @@ func _open_ask() -> bool:
 	if not course_shown and claude_state == "unpicked":
 		_offer_pick()
 		return false
-	if hello and is_instance_valid(hello):
-		hello.queue_free()
 	walk.done_at_pause()            # a new question at a long walk's pause ends that walk
 	walk_ask = 0
 	asking_about = ""
 	thread.clear()
 	_stop_pointing()
 	ask_box.open(app_up)
-	ask_box.position = _under_button(ask_box)
+	_place_card()
 	return true
 
 
@@ -997,12 +1024,15 @@ func _look_for_errors() -> void:
 	was_playing = playing
 	var found: Array = errors.all()
 	if found.size() > errors_seen:
+		if ask_box.visible and not error_offered:
+			return                    # the offer is a note he clicks: it waits for the card to close
 		last_error = found[-1]
 		_show_up(course_shown)
 		if not error_offered and Menu.can_answer(course_shown, claude_state):
 			error_offered = true
 			Brain.log_line("Offered to explain an error.")
 			_note(L.t("Your game hit an error. Click me to have it explained."), OFFER_S)
+			note.set_meta("error_offer", true)
 			note.mouse_filter = Control.MOUSE_FILTER_STOP
 			note.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 			note.gui_input.connect(func(event: InputEvent):
@@ -1016,6 +1046,7 @@ func _explain_error() -> void:
 		return
 	if note and is_instance_valid(note):
 		note.queue_free()
+	note = null
 	_ask_about("error", last_error)
 
 
@@ -1090,7 +1121,7 @@ func _answer_line(text: String) -> void:
 		return
 	ask_words += message["say"]
 	ask_box.saying(ask_words)
-	ask_box.position = _under_button(ask_box)
+	_place_card()
 
 
 func _answer_came(ok: bool, code: int) -> void:
@@ -1122,7 +1153,7 @@ func _answered(reply: Dictionary) -> void:
 	ask_box.answered(str(reply.get("answer", "")), answer_reachable)
 	if not unchecked.is_empty():
 		ask_box.note(L.t("I couldn't find %s in your Godot %s, so check that name.") % [", ".join(unchecked), _godot_version()])
-	ask_box.position = _under_button(ask_box)
+	_place_card()
 
 
 func _stopped() -> void:
@@ -1141,7 +1172,7 @@ func _brain_piece(piece: String) -> void:
 		return
 	ask_words += words
 	ask_box.saying(ask_words)
-	ask_box.position = _under_button(ask_box)
+	_place_card()
 
 
 func _brain_done(whole: String, problem: String) -> void:
@@ -1302,6 +1333,7 @@ func _say(id: String) -> String:
 		"field": return "[b]%s[/b] " % L.t("Type here:") + name
 		"menu": return "[b]%s[/b] " % L.t("Open:") + name
 		"tab": return "[b]%s[/b] " % L.t("This tab:") + name
+		"section": return "[b]%s[/b] " % L.t("This section:") + name
 	return name
 
 

@@ -112,12 +112,14 @@ func _lead(way: Dictionary, step: String) -> void:
 		return
 	var kind: String = way["kind"]
 	var does_itself := way.has("done")
-	var is_step := kind == Hidden.ITEM or does_itself or (kind == Hidden.TAB and step.begins_with("tab:"))
+	var is_step: bool = kind == Hidden.ITEM or does_itself or (kind == Hidden.TAB and step.begins_with("tab:")) or way.get("is_the_step", false)
 	if does_itself:
 		done_when = way["done"]
 		done_called = way["called"]
 	elif kind == Hidden.TAB and is_step:
 		done_called = "the \"%s\" tab" % way["name"]       # a tab has no label from the screen
+	elif kind == Hidden.SECTION and is_step:
+		done_called = "the \"%s\" section" % way["name"]
 	leading = not is_step
 	led = led or leading
 	way_in_opened = way.get("opened", Callable())
@@ -130,6 +132,9 @@ func _lead(way: Dictionary, step: String) -> void:
 		var bar := way["bar"] as TabBar
 		var index: int = way["index"]
 		p.point(way["place"], label, bar, "", func(): bar.current_tab = index; return true)
+	elif kind == Hidden.SECTION and is_step:
+		var section := way["section"] as Control
+		p.point(way["place"], label, section, "", func(): section.call("fold" if Hidden.is_open(section) else "unfold"); return true)
 	else:
 		p.point(way["place"], label, way.get("code") as Control)
 

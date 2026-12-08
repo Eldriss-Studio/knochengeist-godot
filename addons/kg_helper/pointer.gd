@@ -17,14 +17,15 @@ const CANDLE := Color("e3b44a")
 const INK := Color("1c221d")
 const RING_S := 0.45            # the ring's pen stroke
 const PULSE_S := 0.9            # each of the two pulses after it
-const TYPE_CPS := 40.0          # the label types itself out
+const LIST_UNDER_A_BOX := 60.0   # how far under a box a list still counts as its own
 const LONGEST_S := 30.0
 const LIVE_POLITE := 1           # AccessibilityServer's in Godot 4.7, DisplayServer's in 4.6: the same value
 var longest_s := float(OS.get_environment("KG_HELPER_RING_S")) if OS.get_environment("KG_HELPER_RING_S") != "" else LONGEST_S
 
 var ghost: Texture2D
 var where := Callable()         # gives the thing's rect on screen now, or null once it's gone
-var said := ""
+var list_of: Control             # the list beside the ringed thing, found once for each thing
+var list_found_for := 0
 var stays := false               # a text field: clicking it doesn't end the hint (he still has to type)
 var s := 1.0                    # the editor's scale
 var t := 0.0
@@ -61,7 +62,6 @@ func _ready() -> void:
 func point(place: Callable, text: String, thing: Control = null, in_row := "", own_press := Callable()) -> void:
 	_let_go()
 	where = place
-	said = text
 	target = weakref(thing) if thing else null
 	row = in_row
 	press = own_press
@@ -131,6 +131,8 @@ func _hand_keyboard() -> void:
 			item.select(0)
 			(thing as Tree).scroll_to_item(item)
 		return
+	if _pressed_from_anywhere(thing):
+		return
 	var takes := thing
 	if not thing.focus_mode in [Control.FOCUS_ALL, Control.FOCUS_CLICK]:      # an Inspector property (no keyboard of its own, or only for a screen reader): its own editor takes the keys
 		for c in thing.find_children("*", "Control", true, false):
@@ -168,8 +170,43 @@ func _rest(rect: Rect2) -> Vector2:
 	return at.clamp(Vector2(room, room), size - Vector2(room, room))
 
 
-# Where the card goes: beside the ghost, inside the window, and never over the thing or the ghost.
+# Where the label goes: beside the ghost when that is free, else on the first side of the thing where it
+# stays inside the window and off the thing, the ghost and the list the thing belongs to.
 func _card_at(rect: Rect2, rest: Vector2) -> Vector2:
+	var gap := 26.0 * s
+	var edge := 8.0 * s
+	var room := Rect2(Vector2(edge, edge), size - Vector2(edge, edge) * 2.0)
+	var keep_clear: Array[Rect2] = [rect.grow(10 * s), Rect2(rest - Vector2(gap, gap), Vector2(gap, gap) * 2.0)]
+	var list := _list_of_the_thing()
+	if list.has_area():
+		keep_clear.append(list)
+	var across := clampf(rect.position.x, edge, maxf(edge, size.x - bubble.size.x - edge))
+	var spots: Array[Vector2] = [
+		rest + Vector2(gap, -6 * s),
+		Vector2(rest.x - gap - bubble.size.x, rest.y - 6 * s),
+		Vector2(across, rect.position.y - 10 * s - edge - bubble.size.y),
+		Vector2(rect.position.x - 10 * s - edge - bubble.size.x, rect.position.y),
+		Vector2(rect.end.x + 10 * s + edge, rect.position.y),
+		Vector2(across, rect.end.y + 10 * s + edge),
+	]
+	if list.has_area():
+		spots.append(Vector2(list.end.x + edge, rect.position.y))
+		spots.append(Vector2(list.position.x - edge - bubble.size.x, rect.position.y))
+		spots.append(Vector2(across, list.position.y - edge - bubble.size.y))
+		spots.append(Vector2(across, list.end.y + edge))
+	for spot in spots:
+		var box := Rect2(spot, bubble.size)
+		if room.encloses(box) and not keep_clear.any(func(kept: Rect2): return kept.intersects(box)):
+			return spot
+	if list.has_area() and list.size.y > bubble.size.y * 2.0:
+		var last_rows := Vector2(across, minf(list.end.y, size.y - edge) - bubble.size.y)      # no side is free: over the list's last rows, not the ones he reads first
+		if not Rect2(last_rows, bubble.size).intersects(rect.grow(10 * s)):
+			return last_rows
+	return _card_at_when_crowded(rect, rest)
+
+
+# No side is free: beside the ghost, off the thing and the ghost, and over a neighbour if it must be.
+func _card_at_when_crowded(rect: Rect2, rest: Vector2) -> Vector2:
 	var gap := 26.0 * s
 	var edge := 8.0 * s
 	var at := rest + Vector2(gap, -6 * s)
@@ -181,6 +218,21 @@ func _card_at(rect: Rect2, rest: Vector2) -> Vector2:
 		var above := keep_clear.position.y - bubble.size.y - edge
 		at.y = above if above >= edge else minf(keep_clear.end.y + edge, size.y - bubble.size.y - edge)
 	return at
+
+
+# The list he reads next to the ringed thing: the one a ringed row is in, or the one right under a ringed
+# box (the matches under a search box). No area when the thing has none.
+func _list_of_the_thing() -> Rect2:
+	var thing := _ringed()
+	if thing == null:
+		return Rect2()
+	if thing.get_instance_id() != list_found_for or not is_instance_valid(list_of):
+		list_found_for = thing.get_instance_id()
+		list_of = _find_list_of(thing)
+	var list := list_of
+	if list == null:
+		return Rect2()
+	return Rect2(list.get_global_rect().position - get_global_rect().position, list.get_global_rect().size)
 
 
 func _process(delta: float) -> void:
@@ -204,8 +256,14 @@ func _process(delta: float) -> void:
 		var rest := _rest(r)
 		bubble.visible = true
 		bubble.position = _card_at(r, rest)
-		bubble.show_part(clampf(landed * TYPE_CPS / maxf(1.0, said.length()), 0.0, 1.0))
+		bubble.show_part(1.0)
 	queue_redraw()
+
+
+# An Inspector section: Godot gives it no keyboard focus, and the first thing inside it that takes focus
+# is another step's. The ring's own press opens it, wherever the keyboard is.
+func _pressed_from_anywhere(thing: Control) -> bool:
+	return press.is_valid() and not thing.focus_mode in [Control.FOCUS_ALL, Control.FOCUS_CLICK]
 
 
 func _input(event: InputEvent) -> void:
@@ -220,7 +278,8 @@ func _input(event: InputEvent) -> void:
 		var thing := _ringed()
 		if key_button and has == key_button.get_ref():
 			return                    # the property's own button: the key presses it, and its press does the step
-		if thing and has and (has == thing or thing.is_ancestor_of(has)):
+		var typing := has is LineEdit or has is TextEdit
+		if thing and ((has and (has == thing or thing.is_ancestor_of(has))) or (_pressed_from_anywhere(thing) and not typing)):
 			get_viewport().set_input_as_handled()
 			if press.is_valid() and not press.call():
 				stop()
@@ -292,3 +351,17 @@ func _stroke(ring: Rect2, unit: PackedVector2Array, shown: float, alpha: float) 
 		pts.append(c + Vector2(d.x / d.length() * half.x, d.y / d.length() * half.y) * k)
 	draw_polyline(pts, Color(INK, 0.55 * alpha), 6.0 * s, true)
 	draw_polyline(pts, Color(CANDLE, alpha), 3.0 * s, true)
+
+
+func _find_list_of(thing: Control) -> Control:
+	if thing is Tree or thing is ItemList:
+		return thing
+	if not thing is LineEdit:
+		return null
+	var box := thing.get_global_rect()
+	for found in thing.get_window().find_children("*", "Control", true, false):
+		var c := found as Control
+		var at := c.get_global_rect()
+		if (c is Tree or c is ItemList) and c.is_visible_in_tree() and at.position.y >= box.end.y - 2.0 and at.position.y - box.end.y < LIST_UNDER_A_BOX * s and at.position.x < box.end.x and at.end.x > box.position.x:
+			return c
+	return null

@@ -25,6 +25,8 @@ const CODE_FONT_SIZE := 15
 # Godot 4.7 moved the live modes from DisplayServer to AccessibilityServer; the values stayed.
 const LIVE_OFF := 0
 const LIVE_POLITE := 1
+const EDGE := 8.0                   # the least room between a dragged card and the window's edge
+const QUIET := "\n[color=#1c221d99]%s[/color]"
 
 const CREAM := Color("fff8e4")
 const ASKING_HINT := "What is a shader? Where do I add a node?"
@@ -46,6 +48,10 @@ var note_field: LineEdit
 var codes := PackedStringArray()
 var answer_menu: PopupMenu
 var came_from: Control
+var shown := ""                    # the card's own words, without the aside
+var said_aside := ""
+var put_at = null                   # where he dragged the card to, until Godot closes; null under the ghost
+var drag_from = null
 var holding := false
 var ring_of := ""
 
@@ -206,7 +212,8 @@ func open(course: bool) -> void:
 func ask_about(question: String, note: String) -> void:
 	_remember_focus()
 	if note != "":
-		say("[b]%s[/b]\n%s\n[color=#1c221d99]%s[/color]" % [L.t("Ask the ghost"), note, L.t("Enter to ask, Esc to close.")], 300.0)
+		shown = "[b]%s[/b]\n%s" % [L.t("Ask the ghost"), note] + QUIET % L.t("Enter to ask, Esc to close.")
+		_say_again()
 	field.text = question
 	field.select_all()
 	field.grab_focus()
@@ -237,7 +244,7 @@ func _stop() -> void:
 
 
 func answered(answer: String, can_show: bool) -> void:
-	_show(_rendered(answer), false, can_show)
+	_show(_rendered(answer), false, can_show, true)
 	rate_row.visible = true
 	following = true
 	field.placeholder_text = L.t("Ask a follow-up…")
@@ -269,17 +276,34 @@ func offer(text: String, label: String, what: String) -> void:
 	offer_button.grab_focus()
 
 
-## A quiet line under the answer.
+## A quiet line under the answer, kept with it.
 func note(text: String) -> void:
-	say(words.text + "\n[color=#1c221d99]%s[/color]" % text.replace("[", "[lb]"), 300.0)
+	shown += QUIET % text.replace("[", "[lb]")
+	_say_again()
+
+
+## What the ghost would have said in a note, as a quiet line the next one replaces.
+func aside(text: String) -> void:
+	if musing or text == said_aside:
+		return
+	said_aside = text
+	_say_again()
+
+
+func _aside_line() -> String:
+	return QUIET % said_aside.replace("[", "[lb]") if said_aside != "" else ""
+
+
+func _say_again() -> void:
+	say(shown + _aside_line(), 300.0)
 	show_part(1.0)
 	_fit()
 
 
 func _rendered(markdown: String) -> String:
-	var shown := Markdown.render(markdown, L.t("Copy"))
-	codes = shown["codes"]
-	return shown["text"]
+	var rendered := Markdown.render(markdown, L.t("Copy"))
+	codes = rendered["codes"]
+	return rendered["text"]
 
 
 # The copy keys go through System before the words' own handler, which would write to the clipboard itself.
@@ -323,8 +347,8 @@ func _copy(text: String) -> void:
 
 func _rated(helped: bool, note: String) -> void:
 	_hide_rating()
-	say(words.text + "\n[color=#1c221d99]%s[/color]" % L.t("Thanks."), 300.0)
-	show_part(1.0)
+	shown += QUIET % L.t("Thanks.")
+	_say_again()
 	rated.emit(helped, note.strip_edges())
 	_keep_keyboard()
 
@@ -347,6 +371,7 @@ func failed(why: String) -> void:
 func close() -> void:
 	if visible:
 		visible = false
+		drag_from = null
 		closed.emit()
 		holding = false
 		if is_instance_valid(came_from) and came_from.is_visible_in_tree():
@@ -402,7 +427,9 @@ func _keep_keyboard() -> void:
 		words.grab_focus()
 
 
-func _show(text: String, asking: bool, can_show: bool) -> void:
+func _show(text: String, asking: bool, can_show: bool, keeps_aside := false) -> void:
+	if not keeps_aside:
+		said_aside = ""       # an aside belongs to the words it came under
 	_hide_rating()
 	following = false
 	field.placeholder_text = L.t(ASKING_HINT)
@@ -418,7 +445,8 @@ func _show(text: String, asking: bool, can_show: bool) -> void:
 	visible = true
 	words.set("accessibility_live", LIVE_POLITE)
 	words.accessibility_name = L.t("Answer") if not asking else L.t("Ask the ghost")
-	say(text, 300.0)
+	shown = text
+	say(shown + _aside_line(), 300.0)
 	show_part(1.0)
 
 
@@ -449,6 +477,32 @@ func _fit() -> void:
 		field.position = Vector2(pad.x, y)
 		field.size = Vector2(wide, field_h)
 	_link_focus()
+
+
+# He takes the card by its edge (its words keep the mouse, to select and copy) and moves it off what it
+# covers. A double-click on the edge puts it back under the ghost.
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed and event.double_click:
+			put_at = null
+			drag_from = null
+		elif event.pressed:
+			drag_from = event.global_position - global_position
+		else:
+			drag_from = null
+		accept_event()
+	elif event is InputEventMouseMotion and drag_from != null and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		put_at = event.global_position - drag_from - get_parent_control().global_position
+		position = place(position)
+		accept_event()
+
+
+## Where the card goes: where he put it, kept inside the window, or the place given.
+func place(under_the_ghost: Vector2) -> Vector2:
+	if put_at == null:
+		return under_the_ghost
+	var edge := EDGE * s
+	return (put_at as Vector2).clamp(Vector2(edge, edge), (get_parent_area_size() - size - Vector2(edge, edge)).max(Vector2(edge, edge)))
 
 
 func _input(event: InputEvent) -> void:
