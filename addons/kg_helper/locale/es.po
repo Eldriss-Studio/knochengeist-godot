@@ -43,6 +43,9 @@ msgstr "Clave de API: se cobra por pregunta"
 msgid "About Knochengeist"
 msgstr "Acerca de Knochengeist"
 
+msgid "Getting started"
+msgstr "Primeros pasos"
+
 msgid "Allow"
 msgstr "Permitir"
 
@@ -506,8 +509,8 @@ msgstr "mañana"
 msgid "weekly limit"
 msgstr "límite semanal"
 
-msgid "[b]I'm here[/b], but there's a problem: %s. Click the ghost above to fix it."
-msgstr "[b]Estoy aquí[/b], pero hay un problema: %s. Haz clic en el fantasma de arriba para arreglarlo."
+msgid "[b]I'm here[/b], but there's a problem: %s. Click the ghost to fix it."
+msgstr "[b]Estoy aquí[/b], pero hay un problema: %s. Haz clic en el fantasma para arreglarlo."
 
 msgid "Effort"
 msgstr "Esfuerzo"

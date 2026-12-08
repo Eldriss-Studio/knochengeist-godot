@@ -116,6 +116,7 @@ var last_error := {}
 var errors_in := 0.0
 const LOOK_FOR_ERRORS_S := 1.0
 const HELLO_WAITS_S := 2.0
+const HELLO_S := 9.0
 const OFFER_S := 12.0   # names still not in his Godot after the retry: the card says to check them            # the record of the answer on the card, for whether it helped and how the walk ended
 const SHARED_UNHELPFUL := 5
 var docs: Node
@@ -125,7 +126,7 @@ var update_to := ""                # a newer version, once the check finds one
 var update_notes := ""
 var asking_about := ""             # what he right-clicked, added to the next question
 var asked_about := ""
-var hello: Control        # the one-time hello under the button
+var hello: Control        # the hello: a ring around the ghost's button, with the words beside it
 var ask_box: Control             # Stuck?, asked from here
 var ask_stream: RefCounted
 var brain: RefCounted
@@ -342,11 +343,13 @@ func _make_button() -> void:
 	button.add_child(dot)
 	menu = PopupMenu.new()
 	menu.id_pressed.connect(_chose)
+	menu.about_to_popup.connect(_hello_leaves)
 	menu.about_to_popup.connect(func(): _show_up(course_shown))      # the keys he picked may have changed
 	button.add_child(menu)
 	tools_menu = PopupMenu.new()
 	tools_menu.name = "Knochengeist"
 	tools_menu.id_pressed.connect(_chose)
+	tools_menu.about_to_popup.connect(_hello_leaves)
 	tools_menu.about_to_popup.connect(func(): _show_up(course_shown))
 	add_tool_submenu_item("Knochengeist", tools_menu)
 	button.pressed.connect(func():
@@ -415,6 +418,8 @@ func _chose(id: int) -> void:
 			System.open(Brain.log_path())
 		Menu.DEBUG_INFO:
 			_open_debug_info()
+		Menu.GETTING_STARTED:
+			_say_hello(true)
 		Menu.ABOUT:
 			_open_about()
 		Menu.UPDATE:
@@ -762,6 +767,7 @@ func _open_about() -> void:
 
 
 func _open_update() -> void:
+	_hello_leaves()
 	var window := ConfirmationDialog.new()
 	window.title = L.t("Update Knochengeist")
 	window.ok_button_text = L.t("Update")
@@ -811,35 +817,52 @@ func _closes_itself(dialog: AcceptDialog) -> AcceptDialog:
 	return dialog
 
 
-func _say_hello() -> void:
+func _say_hello(asked_for := false) -> void:
+	if not asked_for and not _first_hello_is_due():
+		return
+	if asked_for:
+		ask_box.close()
+		_note_leaves()
+	_hello_leaves()
+	hello = Pointer.new()
+	hello.ghost = ghost
+	hello.greets = true
+	hello.longest_s = HELLO_S
+	EditorInterface.get_base_control().add_child(hello)
+	var said := hello
+	hello.finished.connect(func(_clicked, _cancelled, _gave_up, _by_key): said.queue_free())
+	hello.point(func(): return button.get_global_rect() if button.is_visible_in_tree() else null, _hello_text(), button)
+
+
+func _first_hello_is_due() -> bool:
 	if not course_shown and claude_state == "unpicked":
 		_offer_pick()                     # every start until he picks: it's the one thing to do first
-		return
+		return false
 	var settings := EditorInterface.get_editor_settings()
 	if settings.get_project_metadata("knochengeist", "said_hello", false):
-		return
-	if ask_box.visible or (note and is_instance_valid(note)):
+		return false
+	if ask_box.visible or walk.is_pointing():
+		_hello_not_needed()
+		return false
+	if (note and is_instance_valid(note)) or not button.is_visible_in_tree():
 		get_tree().create_timer(HELLO_WAITS_S).timeout.connect(_say_hello)      # something else is speaking: the hello waits its turn
-		return
+		return false
 	settings.set_project_metadata("knochengeist", "said_hello", true)
-	var scale := EditorInterface.get_editor_scale()
-	hello = Bubble.new()
+	return true
+
+
+func _hello_text() -> String:
 	if Menu.can_answer(course_shown, claude_state):
-		hello.say(L.t("[b]I'm here.[/b] Press %s to ask me anything about Godot, and I'll show you where to click.") % Menu.ask_keys(), 260.0)
+		return L.t("[b]I'm here.[/b] Press %s to ask me anything about Godot, and I'll show you where to click.") % Menu.ask_keys()
 	else:
-		hello.say(L.t("[b]I'm here[/b], but there's a problem: %s. Click the ghost above to fix it.") % Menu.state(course_shown, claude_state).to_lower().replace(Brain.tool_name().to_lower(), Brain.tool_name()).replace(Brain.shown_name().to_lower(), Brain.shown_name()), 260.0)
-	var base := EditorInterface.get_base_control()
-	base.add_child(hello)
-	hello.position = _under_button(hello)
-	_free_later(hello, 9.0)
+		return L.t("[b]I'm here[/b], but there's a problem: %s. Click the ghost to fix it.") % Menu.state(course_shown, claude_state).to_lower().replace(Brain.tool_name().to_lower(), Brain.tool_name()).replace(Brain.shown_name().to_lower(), Brain.shown_name())
 
 
 func _process(delta: float) -> void:
 	if url == "":
 		return
-	for card in [note, hello]:       # the bubbles under the button grow as their words change: keep them inside the window
-		if card and is_instance_valid(card) and card.visible:
-			card.position = _under_button(card)
+	if note and is_instance_valid(note) and note.visible:
+		note.position = _under_button(note)      # it grows as its words change: keep it inside the window
 	if ask_box.visible:
 		_place_card()
 	walk.tick(delta)
@@ -912,21 +935,31 @@ func _offer_more(clicks: int) -> void:
 	_place_card()
 
 
-# Only one of the hello, a note and the card speaks under the button.
+# Only one of the hello, a note and the card speaks at a time.
 func _hello_leaves() -> void:
 	if hello and is_instance_valid(hello):
+		hello.stop()
 		hello.queue_free()
 	hello = null
 
 
-func _place_card() -> void:
-	_hello_leaves()
+# He asked or is in a walk before the hello could show: it would only tell him what he just did.
+func _hello_not_needed() -> void:
+	EditorInterface.get_editor_settings().set_project_metadata("knochengeist", "said_hello", true)
+
+
+func _note_leaves() -> void:
 	if note and is_instance_valid(note):
 		if note.get_meta("error_offer", false):
-			error_offered = false         # he never got to click it: it comes back when the card closes
+			error_offered = false         # he never got to click it: it is offered again
 			errors_seen = maxi(0, errors_seen - 1)
 		note.queue_free()
-		note = null
+	note = null
+
+
+func _place_card() -> void:
+	_hello_leaves()
+	_note_leaves()
 	ask_box.position = ask_box.place(_under_button(ask_box))
 
 
@@ -971,6 +1004,7 @@ func _open_ask() -> bool:
 	if not course_shown and claude_state == "unpicked":
 		_offer_pick()
 		return false
+	_hello_not_needed()
 	walk.done_at_pause()            # a new question at a long walk's pause ends that walk
 	walk_ask = 0
 	asking_about = ""

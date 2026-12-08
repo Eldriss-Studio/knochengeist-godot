@@ -339,6 +339,9 @@ msgstr ""
 msgid "Found automatically."
 msgstr ""
 
+msgid "Getting started"
+msgstr ""
+
 msgid "Godot docs"
 msgstr ""
 
@@ -824,7 +827,7 @@ msgstr ""
 msgid "[b]I'm here.[/b] Press %s to ask me anything about Godot, and I'll show you where to click."
 msgstr ""
 
-msgid "[b]I'm here[/b], but there's a problem: %s. Click the ghost above to fix it."
+msgid "[b]I'm here[/b], but there's a problem: %s. Click the ghost to fix it."
 msgstr ""
 
 msgid "in %d days"

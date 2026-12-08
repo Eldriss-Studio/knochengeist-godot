@@ -2,6 +2,10 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 71
+
+- **The hello now rings the ghost, and you can replay it.** The ghost flies to its button and rings it, and the hello is the label beside it. A click on the words closes it. A click on the ghost closes it and opens the menu. It also closes when you open a menu or the update window. The ghost's menu has a new **Getting started** entry that shows the hello again. The problem hello now says "Click the ghost to fix it."
+
 ## Version 70
 
 - **The hello, a note, the card and a step label no longer cover each other.** The hello leaves before anything else speaks. A note that comes while the card is open is a quiet line under the answer, and an error offer waits until you close the card. You can drag the card by its edge, and a double-click on the edge puts it back. A Show me step label now shows all its words at once, and it stays off the ringed thing and the list beside it when there is room.

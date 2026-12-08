@@ -5,7 +5,7 @@ const L := preload("l10n.gd")
 
 const Brain := preload("brain.gd")
 
-enum { STATE, WHERE, INSTALL, SIGN_IN, ASK, SETTINGS, SHOW_LOGS, DEBUG_INFO, ABOUT, COURSE_PAGE, UPDATE, EXPLAIN_ERROR, PICK }
+enum { STATE, WHERE, INSTALL, SIGN_IN, ASK, SETTINGS, SHOW_LOGS, DEBUG_INFO, ABOUT, COURSE_PAGE, UPDATE, EXPLAIN_ERROR, PICK, GETTING_STARTED }
 
 const PLAN := 100                # the plan lines take ids from here on, one each
 
@@ -65,6 +65,7 @@ static func fill(menu: PopupMenu, course_up: bool, claude: String, claude_path: 
 	menu.add_item(L.t("Settings…"), SETTINGS)
 	menu.add_item(L.t("Show log"), SHOW_LOGS)
 	menu.add_item(L.t("Copy debug info…"), DEBUG_INFO)
+	menu.add_item(L.t("Getting started"), GETTING_STARTED)
 	menu.add_item(L.t("About Knochengeist"), ABOUT)
 	if course_up:
 		menu.add_separator()

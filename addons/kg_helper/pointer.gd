@@ -4,7 +4,7 @@ extends Control
 # inked ring draws itself around the thing like a pen stroke, and a small label names the action.
 # It follows the thing if the layout moves, and stays until he clicks the thing, presses Esc, or
 # half a minute passes. Other clicks don't end it, so a misclick doesn't lose the hint. It never
-# takes a click itself. Colors are Knochengeist's own (identity/README.md), so it can't be mistaken
+# takes a click itself, except on the hello's words, which close the hello. Colors are Knochengeist's own (identity/README.md), so it can't be mistaken
 # for a part of Godot.
 
 ## clicked: he clicked the thing (by_key: with Enter or Space). cancelled: he pressed Esc. Neither: the
@@ -26,6 +26,7 @@ var ghost: Texture2D
 var where := Callable()         # gives the thing's rect on screen now, or null once it's gone
 var list_of: Control             # the list beside the ringed thing, found once for each thing
 var list_found_for := 0
+var greets := false               # the hello: it rings the ghost without taking the keyboard, and a click on its words closes it
 var stays := false               # a text field: clicking it doesn't end the hint (he still has to type)
 var s := 1.0                    # the editor's scale
 var t := 0.0
@@ -51,6 +52,12 @@ func _ready() -> void:
 	bubble.visible = false
 	bubble.words.set("accessibility_live", LIVE_POLITE)
 	add_child(bubble)
+	if greets:
+		for takes_clicks in [bubble, bubble.words]:
+			takes_clicks.mouse_filter = Control.MOUSE_FILTER_STOP
+			takes_clicks.gui_input.connect(func(event: InputEvent):
+				if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+					stop(true))
 	ring_box = Control.new()
 	ring_box.name = "GhostRing"
 	ring_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -117,6 +124,9 @@ func _hand_keyboard() -> void:
 	handed = true
 	var thing := _ringed()
 	if thing == null or not thing.is_visible_in_tree():
+		return
+	if greets:
+		(thing as BaseButton).pressed.connect(_pressed)
 		return
 	if get_viewport().gui_get_focus_owner() is TextEdit:
 		return                    # he's writing code: a Space or Enter there mustn't press what's ringed

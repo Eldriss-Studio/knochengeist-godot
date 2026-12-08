@@ -74,7 +74,13 @@ func _pointer_in(win: Window) -> Control:
 	return p
 
 
+func is_pointing() -> bool:
+	return pointers.values().any(func(p): return is_instance_valid(p) and p.visible)
+
+
 func point(id: String, text: String) -> void:
+	h._hello_leaves()
+	h._hello_not_needed()
 	stop_pointing()
 	_clear_lead()
 	if h.note and is_instance_valid(h.note):
