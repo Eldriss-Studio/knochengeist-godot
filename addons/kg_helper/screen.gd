@@ -194,14 +194,25 @@ static func in_a_step(name: String) -> String:
 	return name.replace("]", ")").replace("|", "/").replace("\n", " ")
 
 
-## What a button is called: its tooltip's first line, else its text, else the name Godot gives it for a screen reader.
+## What a button is called: its tooltip's first line (its shortcut's name when that line is a key hint like "Alt+RMB:"), else its text, else the name Godot gives it for a screen reader.
 static func button_name(b: BaseButton) -> String:
-	var name := b.tooltip_text.get_slice("\n", 0).strip_edges()
+	var name := _name_over_a_key_hint(b)
+	if name == "":
+		name = b.tooltip_text.get_slice("\n", 0).strip_edges()
 	if name == "" and b is Button:
 		name = (b as Button).text.strip_edges()
 	if name == "" and not _in_property(b):
 		name = _name_for_readers(b)
 	return in_a_step(name)
+
+
+# A tooltip that opens with a key hint ("Command+Drag: Use snap.") says how to use the button, not what
+# it is, and several buttons can share it. Godot shows the shortcut's name over it ("Move Mode (W)").
+static func _name_over_a_key_hint(b: BaseButton) -> String:
+	var keys_named := b.tooltip_text.get_slice("\n", 0).get_slice(":", 0)
+	var is_key_hint := b.tooltip_text.get_slice("\n", 0).contains(":") and not keys_named.contains(" ") and (keys_named.contains("+") or keys_named in ["Drag", "LMB", "RMB", "MMB"])
+	var keys := b.shortcut
+	return keys.resource_name.strip_edges() if is_key_hint and keys and b.shortcut_in_tooltip and keys.has_valid_event() else ""
 
 
 static func _name_for_readers(control: Control) -> String:

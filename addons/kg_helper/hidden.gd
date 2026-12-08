@@ -7,6 +7,7 @@ extends RefCounted
 
 const Screen := preload("screen.gd")
 const MENU := "menu"          # a closed menu's title: the way in
+const SUBMENU := "submenu"
 const ITEM := "item"          # an open menu's item: the step itself
 const TAB := "tab"
 const SECTION := "section"
@@ -17,7 +18,7 @@ const FUNC_ID := "item:func "
 # tabs, Signals and Groups: a step that names the Node dock means the first.
 const SINCE_RENAMED := {"node": "Signals"}
 
-## { "kind": MENU | ITEM | TAB | SECTION, "place": Callable giving its rect now (or null),
+## { "kind": MENU | SUBMENU | ITEM | TAB | SECTION, "place": Callable giving its rect now (or null),
 ##   "name": what it's called, "menu": the PopupMenu, "item": the item's id and "index" its row for menu
 ##   steps, "native": the menu is in the Mac's own menu bar, where nothing can be drawn, "section": the
 ##   folded section }. Finding it changes nothing on screen: show() does, when it's rung.
@@ -48,6 +49,9 @@ static func show(way: Dictionary) -> void:
 	if way.get("kind") == ITEM:
 		(way["menu"] as PopupMenu).set_focused_item(way["index"])      # lit up the way the keys would light it
 		(way["menu"] as PopupMenu).scroll_to_item(way["index"])        # a long dropdown: brought into sight
+	elif way.get("kind") == SUBMENU:
+		(way["in"] as PopupMenu).set_focused_item(way["entry"])
+		(way["in"] as PopupMenu).scroll_to_item(way["entry"])
 	elif way.get("kind") == TAB and is_instance_valid(way.get("bar")):
 		(way["bar"] as TabBar).ensure_tab_visible(way["index"])      # a narrow bar draws only some of its tabs, and a tab it doesn't draw has no place
 	elif way.get("kind") == SECTION:
@@ -123,21 +127,57 @@ static func _menu(id: String) -> Dictionary:
 		return {}
 	var path := id.trim_prefix("menu:")
 	var menu_name := path.get_slice(">", 0).strip_edges()
-	var item_name := path.substr(path.find(">") + 1).strip_edges()
+	var rest := path.substr(path.find(">") + 1).strip_edges()
 	for found in EditorInterface.get_base_control().find_children("*", "MenuBar", true, false):
 		var bar := found as MenuBar
 		for i in bar.get_menu_count():
 			if not _same(bar.get_menu_title(i), menu_name):
 				continue
-			var popup := bar.get_menu_popup(i)
-			for j in popup.item_count:
-				if popup.is_item_separator(j) or not _same(popup.get_item_text(j), item_name):
-					continue
-				var way := {"menu": popup, "item": popup.get_item_id(j), "index": j, "name": bar.get_menu_title(i), "native": bar.is_native_menu()}
-				if popup.visible:
-					return way.merged({"kind": ITEM, "name": popup.get_item_text(j), "place": func(): return Rect2(popup.position, popup.size) if popup.visible else null})
+			var top := bar.get_menu_popup(i)
+			var stops := _menu_path(top, rest)
+			if stops.is_empty():
+				continue
+			var last := stops[-1]["menu"] as PopupMenu
+			var index: int = stops[-1]["index"]
+			var way := {"menu": last, "item": last.get_item_id(index), "index": index, "name": bar.get_menu_title(i), "native": bar.is_native_menu(),
+				"path": " > ".join(stops.map(func(stop): return (stop["menu"] as PopupMenu).get_item_text(stop["index"])))}
+			if not top.visible:
 				return way.merged({"kind": MENU, "place": _title_place(bar, i)})
+			if last.visible:
+				var opens := last.get_item_submenu_node(index)
+				if opens:
+					# an entry that opens a menu is never "pressed": the step is done when its menu shows
+					var shown := weakref(opens)
+					way = way.merged({"done": func(): return shown.get_ref() != null and (shown.get_ref() as PopupMenu).visible, "called": "the \"%s\" menu" % last.get_item_text(index)})
+				return way.merged({"kind": ITEM, "name": last.get_item_text(index), "place": _menu_place(last)})
+			for at in range(stops.size() - 2, -1, -1):
+				var open := stops[at]["menu"] as PopupMenu
+				if open.visible:
+					var next := weakref(stops[at + 1]["menu"])
+					return way.merged({"kind": SUBMENU, "in": open, "entry": stops[at]["index"], "name": open.get_item_text(stops[at]["index"]), "place": _menu_place(open),
+						"opened": func(): return next.get_ref() != null and (next.get_ref() as PopupMenu).visible}, true)
 	return {}
+
+
+# The menus to go through from a menu bar's menu to the item named, each with the row to pick in it:
+# [{ "menu": PopupMenu, "index": row }]. The whole name is tried as an item first, so an item whose own
+# text holds a ">" is still found.
+static func _menu_path(menu: PopupMenu, named: String) -> Array:
+	for j in menu.item_count:
+		if not menu.is_item_separator(j) and _same(menu.get_item_text(j), named):
+			return [{"menu": menu, "index": j}]
+	if not named.contains(">"):
+		return []
+	var entry := named.get_slice(">", 0).strip_edges()
+	var after := named.substr(named.find(">") + 1).strip_edges()
+	for j in menu.item_count:
+		var sub := menu.get_item_submenu_node(j)
+		if sub == null or menu.is_item_disabled(j) or not _same(menu.get_item_text(j), entry):
+			continue
+		var deeper := _menu_path(sub, after)
+		if not deeper.is_empty():
+			return [{"menu": menu, "index": j}] + deeper
+	return []
 
 
 # A choice in a menu that's open now, outside the menu bar: a shape in the Mesh property's dropdown, an

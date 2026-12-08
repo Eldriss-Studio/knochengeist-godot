@@ -19,6 +19,7 @@ const LOOKS_BEFORE_ASKING := 20
 const WALK_MAX := 25             # clicks in a walk-through that went off its plan before it pauses to ask whether to go on
 const MOST_RINGS_OF_ONE_THING := 2
 const WALK_MORE := 10            # and how many more each "Keep going" gives
+static var NUMBER := RegEx.create_from_string("(?<![\\w.])-?\\d+(?:\\.\\d+)?(?!\\w)")
 const ALREADY_TYPED_S := 2.5     # a field pointed at again, left alone this long, counts as already typed
 
 var h: Node                      # the plugin: the screen, the notes, the brain and the app link
@@ -33,12 +34,15 @@ var walk_target := ""
 var walk_typed := ""             # a field he's typing in: its text when last looked at
 var typed_for := 0.0
 var typed_changed := false       # he changed the text since the ghost pointed at the field
+var step_says := ""              # the words of the step the ghost points at, without "Step 2 of 5:"
 var prefilled_for := 0.0         # how long a field the ghost points at has held its old text, untouched
 var typed_in := {}               # field id -> what he typed there earlier in this walk
 var next_in := -1.0              # counting down to asking for the next click
 var switching := false
+var way_in_opened := Callable()
 var leading := false             # the ring is on the way in (a menu, a tab, a section), not the step
 var led := false                 # the step was reached through a way in
+var asked_after_losing_a_step := false
 var plan_was_long := false      # as long as the most that is kept, so it may have been cut
 var walk_limit := WALK_MAX       # the clicks this walk may have before it next pauses
 var paused := false              # it is paused at its limit, the card asking whether to go on
@@ -80,6 +84,7 @@ func point(id: String, text: String) -> void:
 	if field_now is LineEdit and _is_leftover((field_now as LineEdit).text, id, text):
 		(field_now as LineEdit).clear()       # the dialog kept the last search: what he types now would only add to it
 	walk_typed = Hidden.Screen.box_text(field_now) if field_now else ""      # what's already there isn't new typing
+	step_says = text.get_slice("[/b] ", 1) if text.contains("[/b] ") else text
 	typed_changed = false
 	prefilled_for = 0.0
 	typed_for = 0.0
@@ -103,7 +108,7 @@ func _lead(way: Dictionary, step: String) -> void:
 	if way.get("native", false):
 		led = true
 		var menu := way["menu"] as PopupMenu
-		h._note(L.t("Choose %s > %s in the menu bar at the top of the screen.") % [way["name"], menu.get_item_text(way["index"])], 60.0)
+		h._note(L.t("Choose %s > %s in the menu bar at the top of the screen.") % [way["name"], way.get("path", menu.get_item_text(way["index"]))], 60.0)
 		return
 	var kind: String = way["kind"]
 	var does_itself := way.has("done")
@@ -115,10 +120,18 @@ func _lead(way: Dictionary, step: String) -> void:
 		done_called = "the \"%s\" tab" % way["name"]       # a tab has no label from the screen
 	leading = not is_step
 	led = led or leading
+	way_in_opened = way.get("opened", Callable())
 	Hidden.show(way)
 	var p := _pointer_in(EditorInterface.get_base_control().get_window())
 	p.stays = kind == Hidden.ITEM or does_itself      # only picking the item does the step, not any click on the menu
-	p.point(way["place"], _step_label() if is_step else _way_in_label(way), way.get("code") as Control)
+	var label := _step_label() if is_step else _way_in_label(way)
+	if kind == Hidden.TAB and is_instance_valid(way.get("bar")):
+		# a tab is no control of its own: its bar takes the keyboard, and Enter there opens the ringed tab
+		var bar := way["bar"] as TabBar
+		var index: int = way["index"]
+		p.point(way["place"], label, bar, "", func(): bar.current_tab = index; return true)
+	else:
+		p.point(way["place"], label, way.get("code") as Control)
 
 
 func _step_label() -> String:
@@ -129,7 +142,7 @@ func _way_in_label(way: Dictionary) -> String:
 	var named := str(way["name"]).replace("[", "[lb]")
 	var first := "[b]%s[/b] " % L.t("First:")
 	match way["kind"]:
-		Hidden.MENU: return first + L.t("Open the %s menu.") % named
+		Hidden.MENU, Hidden.SUBMENU: return first + L.t("Open the %s menu.") % named
 		Hidden.TAB: return first + L.t("Open the %s tab.") % named
 	return first + (L.t("Open the %s section.") % named if named != "" else L.t("Open this section."))
 
@@ -154,8 +167,8 @@ func _menu_picked(id: int) -> void:
 # A box that still holds what he typed there earlier in this walk, when this step asks for something
 # else (the first node's name, now that the second is wanted). When the step names what the box holds,
 # it was typed already and is left alone.
-func _is_leftover(held: String, id: String, step_says: String) -> bool:
-	return held != "" and typed_in.get(id, "") == held and not step_says.to_lower().contains(held.to_lower())
+func _is_leftover(held: String, id: String, says: String) -> bool:
+	return held != "" and typed_in.get(id, "") == held and not says.to_lower().contains(held.to_lower())
 
 
 # He did the step: it's added to what he clicked, and the walk looks for the next one.
@@ -169,6 +182,7 @@ func _step_done(called: String) -> void:
 
 func _clear_lead() -> void:
 	leading = false
+	way_in_opened = Callable()
 	done_when = Callable()
 	done_called = ""
 	_stop_menu_wait()
@@ -237,10 +251,26 @@ func _pointed(clicked: bool, cancelled: bool, gave_up: bool, by_key: bool) -> vo
 	next_in = SETTLE_S
 
 
+func _holds_the_number_asked_for(box: Control) -> bool:
+	if box is LineEdit and not box.get_parent() is SpinBox:
+		return false
+	var held := Hidden.Screen.box_text(box)
+	var own_name := Hidden.Screen.box_name(box)
+	var numbers := NUMBER.search_all(step_says.replacen(own_name, "") if own_name != "" else step_says)
+	# two numbers can be "from 5 to 8": only a step that names one number says what the box should hold
+	return held.is_valid_float() and numbers.size() == 1 and is_equal_approx(float(numbers[0].get_string()), float(held))
+
+
 ## Each frame: watches a field he was pointed at, and asks for the next click when it is time.
 func tick(delta: float) -> void:
 	if paused:
 		return                               # nothing moves until he says whether it goes on
+	if leading and way_in_opened.is_valid() and way_in_opened.call():
+		stop_pointing()
+		_clear_lead()
+		walk_tries = 0
+		next_in = SETTLE_S
+		return
 	if done_when.is_valid() and done_when.call():
 		var called := done_called
 		stop_pointing()
@@ -254,8 +284,8 @@ func tick(delta: float) -> void:
 			walk_typed = Hidden.Screen.box_text(field)
 			typed_changed = true
 			typed_for = 0.0
-		elif field and not typed_changed and walk_typed != "" and typed_in.get(walk_target, "") == walk_typed:
-			# pointed back at a box that already holds text: if he leaves it, it was typed already
+		elif field and not typed_changed and ((walk_typed != "" and typed_in.get(walk_target, "") == walk_typed) or _holds_the_number_asked_for(field)):
+			# a box that already holds what the step wants: if he leaves it, there is nothing to type
 			prefilled_for += delta
 			if prefilled_for > ALREADY_TYPED_S:
 				prefilled_for = -INF
@@ -375,6 +405,7 @@ func _ask_next() -> void:
 		stop_pointing()
 		h._offer_more(walk_clicked.size())
 		return
+	asked_after_losing_a_step = missing != ""
 	var body: Dictionary = h._state()
 	if walk_ask == ALONE:
 		h.brain_for = "next"
@@ -485,4 +516,9 @@ func next_reply(reply: Dictionary) -> void:
 		begin([{"id": reply["target"], "say": say}], closing)      # one click, on a choice in an open menu
 	else:
 		walk_ask = 0
-		h._note(say if say != "" else L.t("That's it."), 7.0)
+		var asked_for_a_click: bool = reply.get("done") != true and (plan.size() > 0 or (reply.get("target") is String and reply["target"] != ""))
+		h.answers.walk_ended(h.answer_record, "stopped" if asked_for_a_click or asked_after_losing_a_step else "finished")
+		if asked_for_a_click:
+			h._note(L.t("I lost track of where we were. Ask me again with %s.") % Menu.ask_keys(), 6.0)
+		else:
+			h._note(say if say != "" else L.t("That's it."), 7.0)

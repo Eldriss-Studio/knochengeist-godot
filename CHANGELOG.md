@@ -2,6 +2,14 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 69
+
+- **You can now do a tab step in a Show me walk with only the keyboard.** When a walk rings a tab, like the Signals tab of the Node dock, press Enter to open it and the walk goes on. Before, nothing had the keyboard and the walk was stuck.
+- **A Show me walk now says so when it loses track.** If your AI tool names something the ghost cannot find on screen, the card says "I lost track of where we were. Ask me again with Option+G." Before, it showed the AI tool's sentence as if the walk had gone well.
+- **A Show me step that asks for a value a number box or slider already holds now ends.** Before, the walk waited for a change that never came and then gave up. Now the step ends after you leave the box alone for 2.5 seconds, as it does for a text box that already holds its text.
+- **A Show me walk can now point at an item inside a submenu of Godot's top menu bar.** The ghost rings the menu, then the submenu, then the item, like Editor > Editor Layout > Save Layout.... Your AI tool can now name these items in its steps.
+- **A Show me step can now ring the right toolbar button when several have the same hint.** The Move, Rotate and Scale buttons of the 3D toolbar, and the Select, Move and Rotate buttons of the 2D toolbar, are now called by the name Godot shows, like `Rotate Mode`. Before, they all had the name of their key hint, so only the first one could be rung.
+
 ## Version 68
 
 - **Show me can now point at a number box or a slider outside an Inspector property.** It finds them by name, for example by their tooltip. Typing a value or moving the slider completes the step. A text box with no hint is found by the label beside it. When a slider and a number box share a name, the ghost rings the number box. No new kind of data is sent, because these are names Godot gives its own controls, so you are not asked for consent again.
