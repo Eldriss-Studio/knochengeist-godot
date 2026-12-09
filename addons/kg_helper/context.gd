@@ -27,7 +27,28 @@ func _init(for_slot: int, ghost: Texture2D) -> void:
 func _popup_menu(paths: PackedStringArray) -> void:
 	var open_script := EditorInterface.get_script_editor().get_current_script() if slot == CONTEXT_SLOT_SCRIPT_EDITOR_CODE else null
 	script_path = open_script.resource_path if open_script else ""
-	add_context_menu_item(L.t("Ask the ghost about this"), _chosen, icon)
+	var entry := L.t("Ask the ghost about this")
+	add_context_menu_item(entry, _chosen, icon)
+	_to_the_top.call_deferred(entry)
+
+
+# Godot puts a plugin's entry last, which in the Scene dock is right under Delete. Once the menu is built,
+# the entry goes to the first row, and the line Godot drew above it goes under it.
+func _to_the_top(entry: String) -> void:
+	for found in EditorInterface.get_base_control().find_children("*", "PopupMenu", true, false):
+		var menu := found as PopupMenu
+		if not menu.visible or not menu.has_method("set_item_index"):
+			continue
+		var at := -1
+		for row in menu.item_count:
+			if menu.get_item_text(row) == entry:
+				at = row
+		if at <= 0:
+			continue
+		var alone: bool = at == menu.item_count - 1 and menu.is_item_separator(at - 1)
+		menu.call("set_item_index", at, 0)        # by name: a Godot without it must still load this script
+		if alone:
+			menu.call("set_item_index", at, 1)
 
 
 func _chosen(from) -> void:

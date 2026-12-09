@@ -2,6 +2,10 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 73
+
+- **The ghost's question now shows in full, and it is easier to read and to find.** When the helper writes a question for you, the card shows the whole question above the box if it does not fit on one line. That line goes away when you type your own question. Selected text in the ask box is now dark letters on a soft red highlight, so it is easy to read. "Ask the ghost about this" is now the first row of Godot's right-click menus, with a line under it.
+
 ## Version 72
 
 - **The card is calmer while it waits, and the permission window says where your question goes.** While the permission window is open, the card no longer looks busy. The first line is a plain "Thinking…", and "Almost have it…" shows only after a long wait. A line also shows while Show me is getting its clicks ready. The permission window now starts with one bold line about where the question goes, and the full list is behind a **What it sends** button.

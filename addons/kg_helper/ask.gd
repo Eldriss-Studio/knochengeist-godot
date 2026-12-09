@@ -29,6 +29,7 @@ const EDGE := 8.0                   # the least room between a dragged card and 
 const QUIET := "\n[color=#1c221d99]%s[/color]"
 
 const CREAM := Color("fff8e4")
+const SELECTED := Color(OXBLOOD, 0.25)
 const WAITING := "Waiting for your answer in the permission window."
 const CLICKS := "Working out the clicks…"
 const ASKING_HINT := "What is a shader? Where do I add a node?"
@@ -53,6 +54,8 @@ var came_from: Control
 var shown := ""                    # the card's own words, without the aside
 var said_aside := ""
 var working_out := false
+var written := ""                  # a question written for him that the box cuts, shown in full above it until he types
+var before_written := ""           # the card's words without it
 var put_at = null                   # where he dragged the card to, until Godot closes; null under the ghost
 var drag_from = null
 var holding := false
@@ -73,7 +76,7 @@ func _init() -> void:
 	if mono:
 		words.add_theme_font_override("mono_font", mono)
 	words.add_theme_font_size_override("mono_font_size", int(CODE_FONT_SIZE * s))
-	words.add_theme_color_override("selection_color", Color(OXBLOOD, 0.25))
+	words.add_theme_color_override("selection_color", SELECTED)
 	words.gui_input.connect(_words_input)
 	words.meta_clicked.connect(_link_clicked)
 	answer_menu = PopupMenu.new()
@@ -94,10 +97,13 @@ func _init() -> void:
 	field.add_theme_color_override("font_color", INK)
 	field.add_theme_color_override("font_placeholder_color", Color(INK, 0.55))
 	field.add_theme_color_override("caret_color", INK)
+	field.add_theme_color_override("selection_color", SELECTED)
+	field.add_theme_color_override("font_selected_color", INK)
 	field.add_theme_font_size_override("font_size", int(16 * s))
 	if _font(450):
 		field.add_theme_font_override("font", _font(450))
 	field.text_submitted.connect(func(text: String): asked.emit(text))
+	field.text_changed.connect(func(_text: String): _his_own_words())
 	add_child(field)
 	row = HBoxContainer.new()
 	row.add_theme_constant_override("separation", int(8 * s))
@@ -214,12 +220,37 @@ func open(course: bool) -> void:
 ## Opens with a question already written about what he right-clicked; typing replaces it.
 func ask_about(question: String, note: String) -> void:
 	_remember_focus()
-	if note != "":
-		shown = "[b]%s[/b]\n%s" % [L.t("Ask the ghost"), note] + QUIET % L.t("Enter to ask, Esc to close.")
-		_say_again()
 	field.text = question
+	_show_whole(question, note.replace("[", "[lb]"))
 	field.select_all()
 	field.grab_focus()
+
+
+# The ask card's words with this note, and with the question in full when the box cuts it.
+func _show_whole(question: String, note: String) -> void:
+	var title := "[b]%s[/b]" % L.t("Ask the ghost")
+	var hint := QUIET % L.t("Enter to ask, Esc to close.")
+	if note != "":
+		shown = title + "\n" + note + hint
+	before_written = shown
+	written = question if _is_cut(question) else ""
+	if written != "":
+		shown = title + ("\n" + note if note != "" else "") + "\n" + written.replace("[", "[lb]") + hint
+	if note != "" or written != "":
+		_say_again()
+
+
+func _is_cut(question: String) -> bool:
+	var room := wide - field.get_theme_stylebox("normal").get_minimum_size().x
+	return field.get_theme_font("font").get_string_size(question, HORIZONTAL_ALIGNMENT_LEFT, -1, field.get_theme_font_size("font_size")).x > room
+
+
+func _his_own_words() -> void:
+	if written == "" or not ask_button.visible:
+		return
+	written = ""
+	shown = before_written
+	_say_again()
 
 
 func thinking() -> void:
@@ -260,6 +291,7 @@ func _stop() -> void:
 	open(for_course)
 	field.text = question
 	field.caret_column = question.length()
+	_show_whole(question, "")
 
 
 func answered(answer: String, can_show: bool) -> void:
@@ -450,6 +482,7 @@ func _show(text: String, asking: bool, can_show: bool, keeps_aside := false) -> 
 	if not keeps_aside:
 		said_aside = ""       # an aside belongs to the words it came under
 	working_out = false
+	written = ""
 	_hide_rating()
 	following = false
 	field.placeholder_text = L.t(ASKING_HINT)
