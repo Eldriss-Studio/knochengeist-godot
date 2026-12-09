@@ -12,16 +12,18 @@ const FRAME := Color("4a5446")
 const OXBLOOD := Color("8a2f28")
 const FIRST_HELD_S := 4.0
 const MUSING_EVERY_S := 2.2
-# What the ghost mutters while it works something out, one after another.
+# What the ghost says while it works something out: the plain line, then its mutters one after
+# another, and the late line only once the wait has been long.
+const FIRST_MUSING := "Thinking…"
 const MUSINGS := [
-	"Rattling my bones...",
-	"Asking the other side...",
-	"Drifting through the manual...",
-	"Peering through the walls...",
-	"Haunting the docs...",
-	"Counting my ribs...",
-	"Almost have it...",
+	"Rattling my bones…",
+	"Drifting through the manual…",
+	"Peering through the walls…",
+	"Haunting the docs…",
+	"Counting my ribs…",
 ]
+const LATE_MUSING := "Almost have it…"
+const LATE_AFTER_S := 20.0
 
 var s := 1.0
 var fonts := {}
@@ -35,6 +37,7 @@ var mused := 0.0
 var held := 0.0                   # how long the first line stays before the mutters
 var muttered := 0                 # which mutter shows, counted from muse_from; -1 for the first line
 var muse_from := 0
+var late_after_s := float(OS.get_environment("KG_HELPER_ALMOST_S")) if OS.get_environment("KG_HELPER_ALMOST_S") != "" else LATE_AFTER_S
 var under := 0.0                 # room kept under the words (ask.gd puts its field and buttons there)
 var tallest := INF
 
@@ -89,16 +92,26 @@ func say(text: String, width := 250.0) -> void:
 	_fit()
 
 
-## Mutters to itself, a new line every couple of seconds, until it has something to say. `first`, when
-## given, is said before the mutters and held long enough to read.
+## Says a plain line first, then mutters to itself, a new line every couple of seconds, until it has
+## something to say. `first`, when given, is that first line, held long enough to read.
 func muse(first := "") -> void:
 	musing = true
 	mused = 0.0
-	held = FIRST_HELD_S if first != "" else 0.0
-	muttered = -1 if first != "" else 0
+	held = FIRST_HELD_S if first != "" else MUSING_EVERY_S
+	muttered = -1
 	muse_from = randi() % MUSINGS.size()
-	say(first if first != "" else L.t(MUSINGS[muse_from]), wide / s)
+	say(first if first != "" else L.t(FIRST_MUSING), wide / s)
 	musing = true
+
+
+func _mutter(nth: int) -> String:
+	var first_late := maxi(ceili((late_after_s - held) / MUSING_EVERY_S), 0)
+	if nth < first_late:
+		return MUSINGS[(muse_from + nth) % MUSINGS.size()]
+	var round_of := MUSINGS.size() + 1
+	if (nth - first_late) % round_of == 0:
+		return LATE_MUSING
+	return MUSINGS[(muse_from + nth - (nth - first_late) / round_of - 1) % MUSINGS.size()]
 
 
 ## How much of the text shows, 0 to 1: the pointer types it out.
@@ -130,7 +143,7 @@ func _process(delta: float) -> void:
 		var now := int((mused - held) / MUSING_EVERY_S) if mused >= held else muttered
 		if now != muttered:
 			muttered = now
-			words.text = L.t(MUSINGS[(muse_from + now) % MUSINGS.size()])
+			words.text = L.t(_mutter(now))
 	_fit()
 
 

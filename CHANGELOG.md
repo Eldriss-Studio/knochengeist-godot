@@ -2,6 +2,10 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 72
+
+- **The card is calmer while it waits, and the permission window says where your question goes.** While the permission window is open, the card no longer looks busy. The first line is a plain "Thinking…", and "Almost have it…" shows only after a long wait. A line also shows while Show me is getting its clicks ready. The permission window now starts with one bold line about where the question goes, and the full list is behind a **What it sends** button.
+
 ## Version 71
 
 - **The hello now rings the ghost, and you can replay it.** The ghost flies to its button and rings it, and the hello is the label beside it. A click on the words closes it. A click on the ghost closes it and opens the menu. It also closes when you open a menu or the update window. The ghost's menu has a new **Getting started** entry that shows the hello again. The problem hello now says "Click the ghost to fix it."

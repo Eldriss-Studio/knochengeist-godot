@@ -426,8 +426,9 @@ func _ask_next() -> void:
 			"answer": h.walk_answer,
 			"clicked": "(nothing yet)" if walk_clicked.is_empty() else "".join(walk_clicked.map(func(c): return "\n- " + str(c))),
 			"screen": h._screen(body, "point"),
-		}))
-		h._note(_cant_find(missing), 60.0, true)
+		}), _cant_find(missing))
+		if not h._asking_permission():
+			h._note(_cant_find(missing), 60.0, true)
 		return
 	body["ask"] = walk_ask
 	body["clicked"] = walk_clicked

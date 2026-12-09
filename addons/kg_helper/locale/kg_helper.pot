@@ -132,7 +132,7 @@ msgstr ""
 msgid "Allow Knochengeist to use %s?"
 msgstr ""
 
-msgid "Almost have it..."
+msgid "Almost have it…"
 msgstr ""
 
 msgid "Another address"
@@ -169,9 +169,6 @@ msgid "Ask the ghost about this"
 msgstr ""
 
 msgid "Asking Godot %s for its class reference…"
-msgstr ""
-
-msgid "Asking the other side..."
 msgstr ""
 
 msgid "Cancel"
@@ -285,7 +282,7 @@ msgstr ""
 msgid "Couldn't save the key in this computer's keychain. Show log has the details."
 msgstr ""
 
-msgid "Counting my ribs..."
+msgid "Counting my ribs…"
 msgstr ""
 
 msgid "DeepSeek"
@@ -297,7 +294,7 @@ msgstr ""
 msgid "Don't allow"
 msgstr ""
 
-msgid "Drifting through the manual..."
+msgid "Drifting through the manual…"
 msgstr ""
 
 msgid "Each question goes to {company}, with your account."
@@ -348,7 +345,7 @@ msgstr ""
 msgid "Haiku (lightest)"
 msgstr ""
 
-msgid "Haunting the docs..."
+msgid "Haunting the docs…"
 msgstr ""
 
 msgid "Heads up: you've used %d%% of your %s. It resets %s."
@@ -406,6 +403,9 @@ msgid "Knochengeist helper, version %s.\nAsk anything about Godot with %s. Answe
 msgstr ""
 
 msgid "Knochengeist menu"
+msgstr ""
+
+msgid "Knochengeist runs %s on this computer to answer."
 msgstr ""
 
 msgid "Knochengeist settings"
@@ -534,7 +534,7 @@ msgstr ""
 msgid "Paste your %s key"
 msgstr ""
 
-msgid "Peering through the walls..."
+msgid "Peering through the walls…"
 msgstr ""
 
 msgid "Pick an AI tool…"
@@ -552,7 +552,7 @@ msgstr ""
 msgid "Pick…"
 msgstr ""
 
-msgid "Rattling my bones..."
+msgid "Rattling my bones…"
 msgstr ""
 
 msgid "Read how it works"
@@ -684,6 +684,9 @@ msgstr ""
 msgid "There's no file at this location. Choose another file, or use Find automatically."
 msgstr ""
 
+msgid "Thinking…"
+msgstr ""
+
 msgid "This Mac's keychain can't be reached, so the key wasn't saved."
 msgstr ""
 
@@ -741,6 +744,9 @@ msgstr ""
 msgid "Version %s is out. You have version %s.\n\nWhat's new:\n%s\n\nUpdating replaces the helper's folder, then asks you to reload the project."
 msgstr ""
 
+msgid "Waiting for your answer in the permission window."
+msgstr ""
+
 msgid "What Knochengeist sends"
 msgstr ""
 
@@ -760,6 +766,9 @@ msgid "What is %s for?"
 msgstr ""
 
 msgid "What is a shader? Where do I add a node?"
+msgstr ""
+
+msgid "What it sends"
 msgstr ""
 
 msgid "What it sends to %s"
@@ -783,6 +792,9 @@ msgid "With the error and %s."
 msgstr ""
 
 msgid "With the error."
+msgstr ""
+
+msgid "Working out the clicks…"
 msgstr ""
 
 msgid "Yes"

@@ -333,10 +333,10 @@ static func problem_text(problem: String) -> String:
 
 ## What a question sends, and to whom, for the tool in use.
 static func disclosure() -> String:
-	return L.t(DISCLOSURE).format({"tool": tool_name(), "goes_to": _goes_to()})
+	return L.t(DISCLOSURE).format({"tool": tool_name(), "goes_to": goes_to()})
 
 
-static func _goes_to() -> String:
+static func goes_to() -> String:
 	var from := other_source()
 	if from == "":
 		return L.t(GOES_TO).format({"company": company()})

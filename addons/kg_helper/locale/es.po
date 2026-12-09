@@ -52,8 +52,8 @@ msgstr "Permitir"
 msgid "Allow Knochengeist to use Claude Code?"
 msgstr "¿Permitir que Knochengeist use Claude Code?"
 
-msgid "Almost have it..."
-msgstr "Ya casi lo tengo..."
+msgid "Almost have it…"
+msgstr "Ya casi lo tengo…"
 
 msgid "Answers come from the AI tool you pick. You sign in to it with your own plan."
 msgstr "Las respuestas vienen de la herramienta de IA que elijas. Inicias sesión en ella con tu propio plan."
@@ -75,9 +75,6 @@ msgstr "Preguntar al fantasma sobre esto"
 
 msgid "Asking Godot %s for its class reference…"
 msgstr "Pidiendo a Godot %s su referencia de clases…"
-
-msgid "Asking the other side..."
-msgstr "Consultando al más allá..."
 
 msgid "Cancel"
 msgstr "Cancelar"
@@ -193,8 +190,8 @@ msgstr "Copiar información de depuración…"
 msgid "Couldn't build the class reference. Show log has why."
 msgstr "No se pudo crear la referencia de clases. En Mostrar registro está el motivo."
 
-msgid "Counting my ribs..."
-msgstr "Contando mis costillas..."
+msgid "Counting my ribs…"
+msgstr "Contando mis costillas…"
 
 msgid "Did this help?"
 msgstr "¿Te sirvió?"
@@ -202,8 +199,8 @@ msgstr "¿Te sirvió?"
 msgid "Don't allow"
 msgstr "No permitir"
 
-msgid "Drifting through the manual..."
-msgstr "Flotando por el manual..."
+msgid "Drifting through the manual…"
+msgstr "Flotando por el manual…"
 
 msgid "Explain the last error"
 msgstr "Explicar el último error"
@@ -223,8 +220,8 @@ msgstr "Documentación de Godot"
 msgid "Haiku (lightest)"
 msgstr "Haiku (el más ligero)"
 
-msgid "Haunting the docs..."
-msgstr "Rondando la documentación..."
+msgid "Haunting the docs…"
+msgstr "Rondando la documentación…"
 
 msgid "Heads up: you've used %d%% of your %s. It resets %s."
 msgstr "Aviso: usaste el %d%% de tu %s. Se reinicia %s."
@@ -316,11 +313,11 @@ msgstr "Abrir la página del curso"
 msgid "Opus (strong, uses your limit fast)"
 msgstr "Opus (potente, gasta tu límite rápido)"
 
-msgid "Peering through the walls..."
-msgstr "Mirando a través de las paredes..."
+msgid "Peering through the walls…"
+msgstr "Mirando a través de las paredes…"
 
-msgid "Rattling my bones..."
-msgstr "Sacudiendo mis huesos..."
+msgid "Rattling my bones…"
+msgstr "Sacudiendo mis huesos…"
 
 msgid "Read how it works"
 msgstr "Leer cómo funciona"
@@ -904,3 +901,18 @@ msgstr "No se pudo instalar %s. Prueba Instalar… otra vez, o instálalo desde 
 
 msgid "Signing in to %s didn't finish. Try Sign in… again."
 msgstr "El inicio de sesión en %s no terminó. Prueba Iniciar sesión… otra vez."
+
+msgid "Thinking…"
+msgstr "Pensando…"
+
+msgid "Waiting for your answer in the permission window."
+msgstr "Esperando tu respuesta en la ventana de permiso."
+
+msgid "Working out the clicks…"
+msgstr "Preparando los clics…"
+
+msgid "What it sends"
+msgstr "Qué envía"
+
+msgid "Knochengeist runs %s on this computer to answer."
+msgstr "Knochengeist ejecuta %s en esta computadora para responder."

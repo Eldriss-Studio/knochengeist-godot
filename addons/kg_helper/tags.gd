@@ -10,6 +10,7 @@ const MAX_STEPS := 15
 
 var held := ""
 var point := ""
+var has_clicks := false
 
 
 func push(piece: String) -> String:
@@ -39,6 +40,8 @@ func _drain(final: bool) -> String:
 		if opener != "" and close > 0 and close <= LONGEST and not held.substr(0, close).contains("\n"):
 			if opener == "[POINT:" and point == "":
 				point = held.substr(opener.length(), close - opener.length()).strip_edges()
+			if opener != "[DONE":
+				has_clicks = true
 			held = held.substr(close + 1)
 			continue
 		var could_be := false

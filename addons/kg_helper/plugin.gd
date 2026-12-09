@@ -54,6 +54,7 @@ static func slots() -> Array:
 const CODE_LINES_KEPT := 200
 const COURSE_CODE_CHARS := 1200
 const NOT_ALLOWED := "%s wasn't run. Ask again to allow it."
+const RUNS_HERE := "Knochengeist runs %s on this computer to answer."
 const CONSENT_TITLE := "Allow Knochengeist to use %s?"
 const README := "https://github.com/Eldriss-Studio/knochengeist-helper#readme"
 const RELEASES := "https://github.com/Eldriss-Studio/knochengeist-helper/releases"
@@ -633,7 +634,7 @@ static func _on_path(app: String) -> String:
 	return ""
 
 
-func _run_claude(system: String, prompt: String) -> void:
+func _run_claude(system: String, prompt: String, working_note := "") -> void:
 	var claude := Brain.find_claude()
 	var settings := EditorInterface.get_editor_settings()
 	if not Brain.picked() or not FileAccess.file_exists(claude) or settings.get_project_metadata("knochengeist", "claude_allowed", "") == Brain.consent_key():
@@ -644,9 +645,11 @@ func _run_claude(system: String, prompt: String) -> void:
 	var window := ConfirmationDialog.new()
 	consent_window = window
 	var asked_for := brain_for
+	var card_waits: bool = asked_for == "ask" and ask_box.musing
+	if card_waits:
+		ask_box.waiting()
 	window.title = L.t(CONSENT_TITLE) % Brain.tool_name()
-	window.dialog_text = Brain.disclosure()
-	window.dialog_autowrap = true
+	window.add_child(_what_goes_where())
 	window.ok_button_text = L.t("Allow")
 	window.cancel_button_text = L.t("Don't allow")
 	window.min_size = Vector2i(460, 0) * EditorInterface.get_editor_scale()
@@ -654,14 +657,23 @@ func _run_claude(system: String, prompt: String) -> void:
 		settings.set_project_metadata("knochengeist", "claude_allowed", Brain.consent_key())
 		var still_wanted := ask_box.visible if asked_for == "ask" else walk_ask != 0
 		if still_wanted:
+			if card_waits:
+				ask_box.thinking()
+			elif asked_for != "ask":
+				_note(working_note, 60.0, true)
 			brain.ask(system, prompt))
 	window.canceled.connect(func():
 		if asked_for == "ask":
-			ask_box.failed(L.t(NOT_ALLOWED) % Brain.tool_name())
+			if ask_box.visible:
+				ask_box.failed(L.t(NOT_ALLOWED) % Brain.tool_name())
 		else:
 			walk_ask = 0
 			_note(L.t(NOT_ALLOWED) % Brain.tool_name(), 6.0))
 	EditorInterface.popup_dialog_centered(_closes_itself(window))
+
+
+func _asking_permission() -> bool:
+	return is_instance_valid(consent_window) and consent_window.visible
 
 
 func _version() -> String:
@@ -803,12 +815,39 @@ func _update_failed(why: String) -> void:
 func _open_disclosure() -> void:
 	var window := AcceptDialog.new()
 	window.title = L.t("What Knochengeist sends")
+	window.add_child(_wrapped(Brain.disclosure()))
+	EditorInterface.popup_dialog_centered(_closes_itself(window))
+
+
+func _what_goes_where() -> Control:
+	var box := VBoxContainer.new()
+	var lead := _wrapped(Brain.goes_to())
+	lead.add_theme_font_override("font", EditorInterface.get_editor_theme().get_font("bold", "EditorFonts"))
+	box.add_child(lead)
+	var runs_here := _wrapped(L.t(RUNS_HERE) % Brain.tool_name())
+	box.add_child(runs_here)
+	var whole := _wrapped(Brain.disclosure())
+	whole.visible = false
+	whole.focus_mode = Control.FOCUS_ALL
+	var more := Button.new()
+	more.text = L.t("What it sends")
+	more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	more.pressed.connect(func():
+		whole.visible = true
+		whole.grab_focus()
+		for said_in_the_list: Control in [lead, runs_here, more]:
+			said_in_the_list.visible = false)
+	box.add_child(more)
+	box.add_child(whole)
+	return box
+
+
+func _wrapped(text: String) -> Label:
 	var words := Label.new()
-	words.text = Brain.disclosure()
+	words.text = text
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.custom_minimum_size = Vector2(460, 0) * EditorInterface.get_editor_scale()
-	window.add_child(words)
-	EditorInterface.popup_dialog_centered(_closes_itself(window))
+	return words
 
 
 func _closes_itself(dialog: AcceptDialog) -> AcceptDialog:
@@ -1202,6 +1241,8 @@ func _brain_piece(piece: String) -> void:
 	if brain_for != "ask":
 		return
 	var words: String = tags.push(piece)
+	if tags.has_clicks:
+		ask_box.preparing()
 	if words == "":
 		return
 	ask_words += words
@@ -1268,6 +1309,7 @@ func _names_wrong(said: String) -> bool:
 	ask_words = ""
 	tags = Tags.new()
 	brain_for = "ask"
+	ask_box.working_out = false
 	ask_box.saying(L.t("Checking a name against your Godot…"))
 	_run_claude(ask_sent[0], ask_sent[1] + "\n".join(lines))
 	return true

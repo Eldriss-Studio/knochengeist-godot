@@ -29,6 +29,8 @@ const EDGE := 8.0                   # the least room between a dragged card and 
 const QUIET := "\n[color=#1c221d99]%s[/color]"
 
 const CREAM := Color("fff8e4")
+const WAITING := "Waiting for your answer in the permission window."
+const CLICKS := "Working out the clicks…"
 const ASKING_HINT := "What is a shader? Where do I add a node?"
 
 var field: LineEdit
@@ -50,6 +52,7 @@ var answer_menu: PopupMenu
 var came_from: Control
 var shown := ""                    # the card's own words, without the aside
 var said_aside := ""
+var working_out := false
 var put_at = null                   # where he dragged the card to, until Godot closes; null under the ghost
 var drag_from = null
 var holding := false
@@ -228,11 +231,27 @@ func thinking() -> void:
 	_keep_keyboard()
 
 
+func waiting() -> void:
+	_show(L.t(WAITING), false, false)
+
+
 func saying(so_far: String) -> void:
-	_show(_rendered(so_far), false, false)
+	var clicks_coming := working_out
+	_show(_rendered(so_far) + (QUIET % L.t(CLICKS) if clicks_coming else ""), false, false)
+	working_out = clicks_coming
 	close_button.visible = false
 	stop_button.visible = true
 	_quiet_until_done()
+
+
+## A click tag has arrived in the answer: says under the words that the clicks are being worked out.
+func preparing() -> void:
+	if working_out:
+		return
+	working_out = true
+	if not musing and stop_button.visible:
+		shown += QUIET % L.t(CLICKS)
+		_say_again()
 
 
 func _stop() -> void:
@@ -430,6 +449,7 @@ func _keep_keyboard() -> void:
 func _show(text: String, asking: bool, can_show: bool, keeps_aside := false) -> void:
 	if not keeps_aside:
 		said_aside = ""       # an aside belongs to the words it came under
+	working_out = false
 	_hide_rating()
 	following = false
 	field.placeholder_text = L.t(ASKING_HINT)
