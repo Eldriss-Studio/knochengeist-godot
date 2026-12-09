@@ -2,6 +2,10 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 74
+
+- **"Did this help?" now has real buttons, and the note box says what it is for.** "Yes" and "No" are small outlined buttons instead of flat words. After you press No, the label "What was wrong? (optional)" stays above the note box while you type. A line under the box says "Kept only on this computer". The warning about a name the helper could not find in your Godot is now drawn in full-strength letters, so you can read it.
+
 ## Version 73
 
 - **The ghost's question now shows in full, and it is easier to read and to find.** When the helper writes a question for you, the card shows the whole question above the box if it does not fit on one line. That line goes away when you type your own question. Selected text in the ask box is now dark letters on a soft red highlight, so it is easy to read. "Ask the ghost about this" is now the first row of Godot's right-click menus, with a line under it.

@@ -32,6 +32,8 @@ const CREAM := Color("fff8e4")
 const SELECTED := Color(OXBLOOD, 0.25)
 const WAITING := "Waiting for your answer in the permission window."
 const CLICKS := "Working out the clicks…"
+const KEPT_HERE := "Kept only on this computer"
+const SMALL_LETTERS := 14
 const ASKING_HINT := "What is a shader? Where do I add a node?"
 
 var field: LineEdit
@@ -46,7 +48,7 @@ var for_course := false            # opened with the lesson line, so Stop opens 
 var row: HBoxContainer
 var following := false             # the box under an answer, for a follow-up
 var rate_row: HBoxContainer        # Did this help? Yes / No, under a finished answer
-var note_row: HBoxContainer        # what was wrong, after No
+var note_row: VBoxContainer        # what was wrong, after No
 var note_field: LineEdit
 var codes := PackedStringArray()
 var answer_menu: PopupMenu
@@ -124,16 +126,10 @@ func _init() -> void:
 	add_child(row)
 	rate_row = HBoxContainer.new()
 	rate_row.add_theme_constant_override("separation", int(8 * s))
-	var quiet := Label.new()
-	quiet.text = L.t("Did this help?")
-	quiet.add_theme_color_override("font_color", Color(INK, 0.65))
-	quiet.add_theme_font_size_override("font_size", int(14 * s))
-	if _font(450):
-		quiet.add_theme_font_override("font", _font(450))
-	rate_row.add_child(quiet)
-	var helped := _quiet_button(L.t("Yes"), L.t("Yes, this helped"))
+	rate_row.add_child(_quiet_label(L.t("Did this help?")))
+	var helped := _rating_button(L.t("Yes"), L.t("Yes, this helped"))
 	helped.pressed.connect(func(): _rated(true, ""))
-	var not_helped := _quiet_button(L.t("No"), L.t("No, this didn't help"))
+	var not_helped := _rating_button(L.t("No"), L.t("No, this didn't help"))
 	not_helped.pressed.connect(func():
 		rate_row.visible = false
 		note_row.visible = true
@@ -142,9 +138,11 @@ func _init() -> void:
 	rate_row.add_child(helped)
 	rate_row.add_child(not_helped)
 	add_child(rate_row)
-	note_row = HBoxContainer.new()
+	note_row = VBoxContainer.new()
+	note_row.add_theme_constant_override("separation", int(4 * s))
+	note_row.add_child(_quiet_label(L.t("What was wrong? (optional)")))
+	var note_line := HBoxContainer.new()
 	note_field = LineEdit.new()
-	note_field.placeholder_text = L.t("What was wrong? (optional)")
 	note_field.accessibility_name = L.t("What was wrong (optional)")
 	for state in ["normal", "focus", "read_only"]:
 		note_field.add_theme_stylebox_override(state, field.get_theme_stylebox(state))
@@ -153,35 +151,39 @@ func _init() -> void:
 	note_field.add_theme_font_size_override("font_size", field.get_theme_font_size("font_size"))
 	if _font(450):
 		note_field.add_theme_font_override("font", _font(450))
-	note_row.add_theme_constant_override("separation", int(8 * s))
+	note_line.add_theme_constant_override("separation", int(8 * s))
 	note_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	note_field.text_submitted.connect(func(text: String): _rated(false, text))
-	note_row.add_child(note_field)
+	note_line.add_child(note_field)
 	var send := _button(L.t("Send"), false)
 	send.pressed.connect(func(): _rated(false, note_field.text))
-	note_row.add_child(send)
+	note_line.add_child(send)
+	note_row.add_child(note_line)
+	note_row.add_child(_quiet_label(L.t(KEPT_HERE)))
 	add_child(note_row)
 	_hide_rating()
 	visible = false
 
 
-# A small text button for the rating, so it never competes with Show me and Close.
-func _quiet_button(text: String, said: String) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.flat = true
+func _quiet_label(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_color_override("font_color", Color(INK, 0.65))
+	label.add_theme_font_size_override("font_size", int(SMALL_LETTERS * s))
+	if _font(450):
+		label.add_theme_font_override("font", _font(450))
+	return label
+
+
+func _rating_button(text: String, said: String) -> Button:
+	var b := _button(text, false, true)
 	b.accessibility_name = said
-	b.tooltip_text = L.t("Kept only on this computer")
-	for color in ["font_color", "font_hover_color", "font_pressed_color"]:
-		b.add_theme_color_override(color, Color(INK, 0.65) if color == "font_color" else OXBLOOD)
-	b.add_theme_font_size_override("font_size", int(14 * s))
-	if _font(750):
-		b.add_theme_font_override("font", _font(750))
+	b.tooltip_text = L.t(KEPT_HERE)
 	return b
 
 
 # Buttons are in the readable serif, never blackletter: oxblood for the main one, an outline for the rest.
-func _button(text: String, main: bool) -> Button:
+func _button(text: String, main: bool, small := false) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.accessibility_name = text
@@ -189,10 +191,11 @@ func _button(text: String, main: bool) -> Button:
 	box.bg_color = OXBLOOD if main else Color(0, 0, 0, 0)
 	box.border_color = OXBLOOD if main else INK
 	box.set_border_width_all(int(round(1.5 * s)))
-	box.content_margin_left = 14 * s
-	box.content_margin_right = 14 * s
-	box.content_margin_top = 4 * s
-	box.content_margin_bottom = 4 * s
+	var inside := (Vector2(8, 2) if small else Vector2(14, 4)) * s
+	box.content_margin_left = inside.x
+	box.content_margin_right = inside.x
+	box.content_margin_top = inside.y
+	box.content_margin_bottom = inside.y
 	var over: StyleBoxFlat = box.duplicate()
 	over.bg_color = OXBLOOD.lightened(0.12) if main else Color(INK, 0.08)
 	b.add_theme_stylebox_override("normal", box)
@@ -200,7 +203,7 @@ func _button(text: String, main: bool) -> Button:
 	b.add_theme_stylebox_override("pressed", over)
 	for color in ["font_color", "font_hover_color", "font_pressed_color"]:
 		b.add_theme_color_override(color, BONE if main else INK)
-	b.add_theme_font_size_override("font_size", int(16 * s))
+	b.add_theme_font_size_override("font_size", int((SMALL_LETTERS if small else 16) * s))
 	if _font(750):
 		b.add_theme_font_override("font", _font(750))
 	return b
@@ -210,7 +213,7 @@ func _button(text: String, main: bool) -> Button:
 func open(course: bool) -> void:
 	_remember_focus()
 	for_course = course
-	_show("[b]%s[/b]\n%s" % [L.t("Ask the ghost"), L.t("Anything about Godot.")] + (" " + L.t("Leave it empty if you're stuck on your lesson step.") if course else "") + "\n[color=#1c221d99]%s[/color]" % L.t("Enter to ask, Esc to close."), true, false)
+	_show("[b]%s[/b]\n%s" % [L.t("Ask the ghost"), L.t("Anything about Godot.")] + (" " + L.t("Leave it empty if you're stuck on your lesson step.") if course else "") + QUIET % L.t("Enter to ask, Esc to close."), true, false)
 	ask_button.text = L.t("Ask")
 	ask_button.accessibility_name = ask_button.text
 	field.text = ""
@@ -327,9 +330,9 @@ func offer(text: String, label: String, what: String) -> void:
 	offer_button.grab_focus()
 
 
-## A quiet line under the answer, kept with it.
-func note(text: String) -> void:
-	shown += QUIET % text.replace("[", "[lb]")
+## A line under the answer, kept with it: quiet, or in full ink for a warning.
+func note(text: String, warning := false) -> void:
+	shown += ("\n%s" if warning else QUIET) % text.replace("[", "[lb]")
 	_say_again()
 
 
@@ -455,7 +458,7 @@ func _link_focus() -> void:
 			ring.append(b)
 	for part in [rate_row, note_row]:
 		if part.visible:
-			for c in part.get_children():
+			for c in part.find_children("*", "Control", true, false):
 				if (c as Control).focus_mode != Control.FOCUS_NONE:
 					ring.append(c)
 	if field.visible and following:

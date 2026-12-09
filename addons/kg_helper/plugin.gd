@@ -1225,7 +1225,7 @@ func _answered(reply: Dictionary) -> void:
 	answer_reachable = places.has(answer_target) or _first_step_hidden()
 	ask_box.answered(str(reply.get("answer", "")), answer_reachable)
 	if not unchecked.is_empty():
-		ask_box.note(L.t("I couldn't find %s in your Godot %s, so check that name.") % [", ".join(unchecked), _godot_version()])
+		ask_box.note(L.t("I couldn't find %s in your Godot %s, so check that name.") % [", ".join(unchecked), _godot_version()], true)
 	_place_card()
 
 
