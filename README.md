@@ -74,7 +74,7 @@ It collects no usage data. It keeps your answers, and whether you said they help
 
 ## Settings
 
-Click the ghost, or open **Project > Tools > Knochengeist**. The menu's first line says which tool is answering, or what's wrong with it. With Claude Code, it also shows your plan and how much of its limit is used. **Settings…** holds:
+Click the ghost, or open **Project > Tools > Knochengeist**. The menu's first line says which tool is answering, or what's wrong with it. With Claude Code, the second line shows your plan and how much of its limit is used. When the limit is nearly used up, that number moves to the first line. The tool's file and the last model are in Settings and in Copy debug info. **Settings…** holds:
 
 - **AI**: where answers come from. Picking one checks it at once, with **Install…** or **Sign in…** when it needs it, or a **Key** box for OpenRouter and DeepSeek.
 - **Model**: Sonnet, Fable, Opus or Haiku with Claude Code (Fable and Opus use your plan faster), or the service's own list for the others. Codex and Copilot pick their own.
@@ -113,7 +113,7 @@ If you're taking a Knochengeist course and its course page is running on your co
 
 | Version | Godot |
 |---|---|
-| 51 to 74 | 4.6 and newer |
+| 51 to 75 | 4.6 and newer |
 | 28 to 50 | 4.7 and newer |
 | 24 to 27 | 4.6 and newer (tested on 4.7) |
 

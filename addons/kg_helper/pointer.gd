@@ -38,6 +38,7 @@ var target: WeakRef
 var press := Callable()
 var row := ""
 var handed := false
+var crowded := false
 var key_button: WeakRef           # a ringed property's own button (its slot, its list of choices): Enter presses it
 var ring_a := PackedVector2Array()
 var ring_b := PackedVector2Array()
@@ -96,6 +97,7 @@ func stop(clicked := false, cancelled := false, gave_up := false, by_key := fals
 	if not visible:
 		return
 	visible = false
+	_label_home()
 	_let_go()
 	finished.emit(clicked, cancelled, gave_up, by_key)
 
@@ -190,6 +192,7 @@ func _card_at(rect: Rect2, rest: Vector2) -> Vector2:
 	var list := _list_of_the_thing()
 	if list.has_area():
 		keep_clear.append(list)
+	crowded = false
 	var across := clampf(rect.position.x, edge, maxf(edge, size.x - bubble.size.x - edge))
 	var spots: Array[Vector2] = [
 		rest + Vector2(gap, -6 * s),
@@ -212,7 +215,51 @@ func _card_at(rect: Rect2, rest: Vector2) -> Vector2:
 		var last_rows := Vector2(across, minf(list.end.y, size.y - edge) - bubble.size.y)      # no side is free: over the list's last rows, not the ones he reads first
 		if not Rect2(last_rows, bubble.size).intersects(rect.grow(10 * s)):
 			return last_rows
+	crowded = true
 	return _card_at_when_crowded(rect, rest)
+
+
+# A dialog with no room for the label: the first place beside the dialog, in the editor's window, where the
+# whole label fits. A dialog covers nothing outside its own box, so the label is whole there. Nothing when
+# this is the editor's own window, or when the editor has no room beside the dialog either.
+func _beside_the_dialog() -> Variant:
+	var dialog := get_window()
+	var host := EditorInterface.get_base_control()
+	if dialog == host.get_window():
+		return null
+	var edge := 8.0 * s
+	var title := float(dialog.get_theme_constant("title_height")) if dialog.is_embedded() and not dialog.borderless else 0.0
+	var at := Vector2(dialog.position) - (Vector2.ZERO if dialog.is_embedded() else Vector2(host.get_window().position))
+	var box := Rect2(at - Vector2(0, title), Vector2(dialog.size) + Vector2(0, title)).grow(edge)
+	var room := host.get_global_rect().grow(-edge)
+	var across := clampf(box.get_center().x - bubble.size.x / 2.0, room.position.x, maxf(room.position.x, room.end.x - bubble.size.x))
+	var down := clampf(box.position.y, room.position.y, maxf(room.position.y, room.end.y - bubble.size.y))
+	for spot: Vector2 in [Vector2(across, box.position.y - bubble.size.y), Vector2(across, box.end.y), Vector2(box.position.x - bubble.size.x, down), Vector2(box.end.x, down)]:
+		if room.encloses(Rect2(spot, bubble.size)):
+			return spot
+	return null
+
+
+func _label_to_editor(at: Vector2) -> void:
+	var host := EditorInterface.get_base_control()
+	if bubble.get_parent() != host:
+		remove_child(bubble)
+		host.add_child(bubble)
+	bubble.global_position = at
+
+
+func _label_home() -> void:
+	if bubble.get_parent() == self:
+		return
+	bubble.get_parent().remove_child(bubble)
+	add_child(bubble)
+	bubble.visible = false
+
+
+# The dialog closes and takes this overlay with it: a label drawn in the editor's window must not outlive it.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(bubble) and bubble.get_parent() != self:
+		bubble.queue_free()
 
 
 # No side is free: beside the ghost, off the thing and the ghost, and over a neighbour if it must be.
@@ -264,8 +311,14 @@ func _process(delta: float) -> void:
 		ring_box.position = (r as Rect2).position
 		ring_box.size = (r as Rect2).size
 		var rest := _rest(r)
+		var in_window := _card_at(r, rest)
+		var beside: Variant = _beside_the_dialog() if crowded else null
+		if beside == null:
+			_label_home()
+			bubble.position = in_window
+		else:
+			_label_to_editor(beside)
 		bubble.visible = true
-		bubble.position = _card_at(r, rest)
 		bubble.show_part(1.0)
 	queue_redraw()
 

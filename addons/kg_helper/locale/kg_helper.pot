@@ -423,7 +423,7 @@ msgstr ""
 msgid "Last model: %s"
 msgstr ""
 
-msgid "Last question cost $%.4f"
+msgid "Last question cost about %s"
 msgstr ""
 
 msgid "Later"

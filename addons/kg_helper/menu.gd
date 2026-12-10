@@ -5,9 +5,7 @@ const L := preload("l10n.gd")
 
 const Brain := preload("brain.gd")
 
-enum { STATE, WHERE, INSTALL, SIGN_IN, ASK, SETTINGS, SHOW_LOGS, DEBUG_INFO, ABOUT, COURSE_PAGE, UPDATE, EXPLAIN_ERROR, PICK, GETTING_STARTED }
-
-const PLAN := 100                # the plan lines take ids from here on, one each
+enum { STATE, PLAN, INSTALL, SIGN_IN, ASK, SETTINGS, SHOW_LOGS, DEBUG_INFO, ABOUT, COURSE_PAGE, UPDATE, EXPLAIN_ERROR, PICK, GETTING_STARTED }
 
 const LINES := {
 	"unpicked": "Pick the AI tool that answers you",
@@ -21,20 +19,18 @@ const LINES := {
 	"no_address": "No address saved",
 }
 const NAMES_THE_SOURCE := ["ready", "no_key"]     # these lines name what answers (OpenRouter), not the tool that runs it
-const SHORT_PATH := 40
 const RECENT := 5
 const RECENT_CHARS := 50
 
 const ASK_SHORTCUT := "knochengeist/ask"
 
 
-static func fill(menu: PopupMenu, course_up: bool, claude: String, claude_path: String, plan_lines := PackedStringArray(), update_to := "", recent := PackedStringArray(), show_past := Callable(), has_error := false) -> void:
+static func fill(menu: PopupMenu, course_up: bool, claude: String, used := "", plan := "", update_to := "", recent := PackedStringArray(), show_past := Callable(), has_error := false) -> void:
 	menu.clear()
-	_line(menu, state(course_up, claude), STATE)
-	if not course_up and claude == "ready":
-		for i in plan_lines.size():
-			_line(menu, plan_lines[i], PLAN + i)
-		_line(menu, short_path(claude_path), WHERE)
+	var answering := not course_up and claude == "ready"
+	_line(menu, state(course_up, claude) + (Brain.JOIN + used if answering and used != "" else ""), STATE)
+	if answering and plan != "":
+		_line(menu, plan, PLAN)
 	menu.add_separator()
 	if update_to != "":
 		menu.add_item(L.t("Update to version %s…") % update_to, UPDATE)
@@ -75,17 +71,6 @@ static func fill(menu: PopupMenu, course_up: bool, claude: String, claude_path: 
 static func _line(menu: PopupMenu, text: String, id: int) -> void:
 	menu.add_item(text, id)
 	menu.set_item_disabled(menu.get_item_index(id), true)
-
-
-## ~ for the home folder, and only the last two parts of a long path: the menu stays narrow.
-static func short_path(path: String) -> String:
-	var home := OS.get_environment("HOME")
-	var shown := "~" + path.substr(home.length()) if home != "" and path.begins_with(home) else path
-	if shown.length() <= SHORT_PATH:
-		return shown
-	var slash := "\\" if shown.contains("\\") else "/"     # a Windows path keeps its own slashes
-	var parts := shown.split(slash)
-	return "…" + slash + slash.join(parts.slice(parts.size() - 2))
 
 
 ## The line that says what's answering. `tool_name` names another tool than the one in use (Settings).

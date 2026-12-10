@@ -41,6 +41,9 @@ const LOG_KEPT_CHARS := 32768
 const ERRORS_KEPT := 2000
 const MODELS := ["sonnet", "fable", "opus", "haiku"]      # Claude Code's, which Settings lists
 const CLAUDE_PATH_SETTING := "knochengeist/claude_path"
+const JOIN := " · "
+const TENTHS_SHOWN_BELOW := 100      # tenths of a cent: under ten cents the cost keeps one decimal
+const CENTS_IN_A_DOLLAR := 100
 const MODEL_SETTING := "knochengeist/model"
 const LESS_MOTION_SETTING := "knochengeist/less_motion"
 const EXIT_UNKNOWN := -1
@@ -219,7 +222,7 @@ func plan_lines() -> PackedStringArray:
 	if billed():
 		lines.append(L.t("API key: billed per question"))
 		if last_cost >= 0.0:
-			lines.append(L.t("Last question cost $%.4f") % last_cost)
+			lines.append(_cost_line())
 	elif plan_name != "":
 		lines.append(L.t(plan_name))
 	if usage_line() != "":
@@ -230,6 +233,36 @@ func plan_lines() -> PackedStringArray:
 	if answered_by != "":
 		lines.append(L.t("Last model: %s") % model_name(answered_by))
 	return lines
+
+
+## `with_usage` is false when the menu's first row already says how much is used.
+func menu_line(with_usage := true) -> String:
+	var parts := PackedStringArray()
+	if billed():
+		parts.append(L.t("API key: billed per question"))
+		if last_cost >= 0.0:
+			parts.append(_cost_line())
+	else:
+		if plan_name != "":
+			parts.append(L.t(plan_name))
+		if with_usage and usage_line() != "":
+			parts.append(usage_line())
+	return JOIN.join(parts)
+
+
+func _cost_line() -> String:
+	return L.t("Last question cost about %s") % cost_words(last_cost)
+
+
+## $0.0123 becomes 1.2¢.
+static func cost_words(dollars: float) -> String:
+	var tenths := roundi(dollars * 1000.0)          # of a cent: rounded first, so 9.96¢ reads 10¢ and never 10.0¢
+	if dollars > 0.0:
+		tenths = maxi(tenths, 1)                      # a question that cost something never reads 0.0¢
+	if tenths < TENTHS_SHOWN_BELOW:
+		return "%.1f¢" % (tenths / 10.0)
+	var cents := roundi(dollars * 100.0)
+	return "%d¢" % cents if cents < CENTS_IN_A_DOLLAR else "$%.2f" % dollars
 
 
 ## claude-fable-5-2 becomes Fable 5.2.
@@ -391,7 +424,7 @@ func _start_check(claude: String, args: Array, step: String) -> void:
 	var started := {}
 	var before := _set_env(adapter().process_env())   # the check sees what a question will: an address from the shell would hide his plan
 	if OS.get_name() == "Windows" and claude.get_extension().to_lower() in ["cmd", "bat"]:
-		started = OS.execute_with_pipe("cmd.exe", PackedStringArray(["/d", "/c", claude] + args), false)
+		started = OS.execute_with_pipe("cmd.exe", through_cmd(claude, PackedStringArray(args)), false)
 	else:
 		started = OS.execute_with_pipe(claude, PackedStringArray(args), false)
 	_set_env(before)
@@ -485,6 +518,8 @@ static func log_line(line: String) -> void:
 func debug_info(helper_version: String) -> String:
 	var claude := _short(find_claude())
 	var version := claude_version if claude_version != "" else "unknown"
+	var plan := menu_line(false)
+	var used := usage_line()
 	return "\n".join([
 		"Knochengeist helper %s" % helper_version,
 		"Godot %s" % Engine.get_version_info().string,
@@ -494,6 +529,9 @@ func debug_info(helper_version: String) -> String:
 		"Signed in with: %s" % (auth_method if auth_method != "" else "unknown"),
 		"Answers from: %s" % _answers_from_line(),
 		"State: %s" % state,
+		"Plan: %s" % (plan if plan != "" else "unknown"),
+		"Usage: %s" % (used if used != "" else "unknown"),
+		"Last model: %s" % (model_name(answered_by) if answered_by != "" else "none yet"),
 	])
 
 
@@ -506,8 +544,15 @@ static func _answers_from_line() -> String:
 
 # A path in his home folder is written with ~, so a log or debug info he shares doesn't carry his name.
 static func _short(path: String) -> String:
-	var home := OS.get_environment("HOME")
-	return "~" + path.substr(home.length()) if home != "" and path.begins_with(home) else path
+	var windows := OS.get_name() == "Windows"
+	var home := OS.get_environment("USERPROFILE" if windows else "HOME")
+	for written in [home, home.replace("\\", "/")]:          # Windows gives the same folder with either slash
+		var start := path.left(written.length())
+		var same: bool = start.to_lower() == written.to_lower() if windows else start == written      # C:\Users\Ann is c:\users\ann there
+		var rest := path.substr(written.length())
+		if written != "" and same and (rest == "" or rest[0] in ["/", "\\"]):      # /Users/anna is not inside /Users/ann
+			return "~" + rest
+	return path
 
 
 func busy() -> bool:
@@ -581,24 +626,30 @@ static func _start(claude: String, dir: String, flags: PackedStringArray) -> Dic
 		# Blocking pipes: a non-blocking one on Windows makes Claude Code's first read of an empty stdin
 		# look like its end, so the question never arrives. The helper only reads what's already there.
 		if claude.get_extension().to_lower() in ["cmd", "bat"]:
-			var through := PackedStringArray(["/d", "/c", claude])
-			through.append_array(flags)
-			return OS.execute_with_pipe("cmd.exe", through, true)
+			return OS.execute_with_pipe("cmd.exe", through_cmd(claude, flags), true)
 		return OS.execute_with_pipe(claude, flags, true)
 	var args := PackedStringArray(["-c", RUN, claude, dir])
 	args.append_array(flags)
 	return OS.execute_with_pipe("/bin/sh", args, false)
 
 
+# What cmd.exe gets to run a program: one line, the program and each flag with a space in its own quotes.
+# Plain "/c program flags" breaks when the program's path is quoted and a flag is too: cmd then drops the
+# line's first and last quote. Godot already wraps this one argument in quotes, which /s takes off again:
+# one more pair breaks it.
+static func through_cmd(program: String, flags: PackedStringArray, redirect := "") -> PackedStringArray:
+	var line := PackedStringArray(["\"%s\"" % program])
+	for flag in flags:
+		line.append("\"%s\"" % flag.replace("\"", "") if flag.contains(" ") or flag == "" else flag)
+	if redirect != "":
+		line.append(redirect)
+	return PackedStringArray(["/d", "/s", "/c", " ".join(line)])
+
+
 # A tool that reads its question from stdin to the end: stdin is the question's file.
 static func _start_from_file(program: String, dir: String, flags: PackedStringArray, input: String) -> Dictionary:
 	if OS.get_name() == "Windows":
-		var line := PackedStringArray(["\"%s\"" % program])
-		for flag in flags:
-			line.append("\"%s\"" % flag.replace("\"", "") if flag.contains(" ") else flag)
-		line.append("< \"%s\"" % input)
-		# Godot already wraps an argument with spaces in quotes, which /s takes off again: one more pair breaks it
-		return OS.execute_with_pipe("cmd.exe", PackedStringArray(["/d", "/s", "/c", " ".join(line)]), true)
+		return OS.execute_with_pipe("cmd.exe", through_cmd(program, flags, "< \"%s\"" % input), true)
 	var args := PackedStringArray(["-c", RUN_FROM_FILE, program, dir, input])
 	args.append_array(flags)
 	return OS.execute_with_pipe("/bin/sh", args, false)

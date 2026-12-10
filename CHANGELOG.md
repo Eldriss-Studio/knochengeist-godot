@@ -2,6 +2,14 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 75
+
+- **The ghost's menu is shorter, and Copy debug info shows more.** The menu now has at most two grey rows. The first says "Using Claude Code". The second shows your plan and the limit in use, like "Claude Max 20x · Weekly limit: 2% used, resets in 6 days". When the limit is nearly used up (the ring shows, from 80%), the number moves to the first row: "Using Claude Code · Weekly limit: 86% used, resets in 6 days". With an API key, the cost of your last question is shown in cents, like "Last question cost about 1.2¢". Copy debug info now lists the plan, the usage and the last model, and it writes your home folder as "~" on every system. The tool's file and the last model are still in Settings. When you tick "Include my last 5 answers that didn't help", the box grows so the added text shows without scrolling.
+- **A Show me label no longer covers a small dialog.** When the thing to click is in a small dialog, like the "Please Confirm..." box that asks which scene is the main one, the label used to sit inside the dialog. It was cut off at the top and hid the dialog's own message. Now, when the dialog has no room, the label is drawn next to it: above when there is room, else below, else to a side. The ring and the ghost stay on the button.
+- **The permission window now keeps Allow and Don't allow in view.** After you pressed **What it sends**, the window could grow past the bottom of the editor and hide both buttons. The list now scrolls when it is taller than half the editor, and the window is centred again. The same list under About > "What Knochengeist sends" scrolls the same way.
+- **Asking a question now works on Windows when your AI tool is in a folder Windows has to put in quotes, like one with a space in its name.** A user name like "Ana Maria" could make every question fail with "That didn't work. Try again, or open Show log in the ghost's menu to see why.", even though Settings said the tool was ready. Building the Godot reference pages had the same problem, and that is fixed too.
+- **The ghost now tells you when the course page and the helper are different versions, even before you pick an AI tool.** The message says "The course page and Knochengeist are different versions. Choose Project > Reload Current Project." The card that asks you to pick a tool could replace it, so you never saw it. Now the card shows the message too.
+
 ## Version 74
 
 - **"Did this help?" now has real buttons, and the note box says what it is for.** "Yes" and "No" are small outlined buttons instead of flat words. After you press No, the label "What was wrong? (optional)" stays above the note box while you type. A line under the box says "Kept only on this computer". The warning about a name the helper could not find in your Godot is now drawn in full-strength letters, so you can read it.

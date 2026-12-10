@@ -95,7 +95,6 @@ const CLOSE_ON_MAC := """nohup sh -c 'sleep 1; osascript -e "on run argv" -e "te
 const SETTLED := ["checking", "ready", "unpicked"]   # states coming back to Godot doesn't check again: nothing he did outside Godot changes them
 var claude_state := "checking"     # whether a question can be answered: the tool's state, or what its source still lacks
 var tool_state := "checking"       # the AI tool's own state, as its check found it
-var claude_path := ""
 var consent_window: ConfirmationDialog
 var hello_planned := false
 var context_menus: Array = []
@@ -120,6 +119,8 @@ const HELLO_WAITS_S := 2.0
 const HELLO_S := 9.0
 const OFFER_S := 12.0   # names still not in his Godot after the retry: the card says to check them            # the record of the answer on the card, for whether it helped and how the walk ended
 const SHARED_UNHELPFUL := 5
+const LONG_TEXT_MAX_SHARE := 0.5       # of the editor's height: past that the list of what is sent scrolls
+const DEBUG_BOX_MAX_SHARE := 0.75      # of the editor's height: past that the debug text scrolls
 var docs: Node
 var manual: Node
 var ring: Control                  # around the toolbar ghost, once the plan's limit is nearly used up
@@ -374,15 +375,17 @@ func _show_up(up: bool) -> void:
 			button.tooltip_text += " " + brain.usage_line() + "."
 	var newer := update_to if not up else ""
 	var recent := PackedStringArray(answers.recent(Menu.RECENT).map(func(record): return str(record.get("question", "")).strip_edges()).filter(func(q): return q != ""))
-	Menu.fill(menu, up, claude_state, claude_path, brain.plan_lines() if brain else PackedStringArray(), newer, recent, _show_past, not last_error.is_empty())
-	Menu.fill(tools_menu, up, claude_state, claude_path, brain.plan_lines() if brain else PackedStringArray(), newer, recent, _show_past, not last_error.is_empty())
+	var nearly_out: bool = ring != null and ring.visible and brain != null and not up
+	var used: String = brain.usage_line() if nearly_out else ""
+	var plan: String = brain.menu_line(not nearly_out) if brain else ""
+	for filled in [menu, tools_menu]:
+		Menu.fill(filled, up, claude_state, used, plan, newer, recent, _show_past, not last_error.is_empty())
 
 
-func _claude_checked(state: String, path: String) -> void:
+func _claude_checked(state: String, _path: String) -> void:
 	tool_state = state
 	var gap := Brain.source_gap() if state in Settings.SOURCE_NEEDS_NO_SIGN_IN else ""
 	claude_state = gap if gap != "" else state
-	claude_path = path
 	_show_up(course_shown)
 	if after_terminal != "" and state != "checking":
 		_say_what_next(state)
@@ -468,6 +471,8 @@ func _say_what_next(state: String) -> void:
 func _offer_pick() -> void:
 	ask_box.offer(Brain.problem_text("unpicked"), L.t("Pick…"), "pick")
 	_place_card()
+	if app and app.refused_for > 0.0:
+		ask_box.aside(_refused_text())      # this card took the place of the note that said it
 
 
 ## Signs in to this tool, or the one in use, in his own setup: Claude Code signs in when it's run,
@@ -697,7 +702,16 @@ func _open_debug_info() -> void:
 	box.add_child(info)
 	var share := CheckBox.new()
 	share.text = L.t("Include my last %d answers that didn't help") % SHARED_UNHELPFUL
-	share.toggled.connect(func(on: bool): info.text = base + (_unhelpful_text() if on else ""))
+	var shortest := info.custom_minimum_size.y
+	share.toggled.connect(func(on: bool):
+		info.text = base + (_unhelpful_text() if on else "")
+		await get_tree().process_frame                  # the lines wrap to the box's width a frame after the text changes
+		if not is_instance_valid(window):
+			return
+		var needed := info.get_total_visible_line_count() * info.get_line_height() + info.get_theme_stylebox("normal").get_minimum_size().y
+		info.custom_minimum_size.y = clampf(needed, shortest, EditorInterface.get_base_control().size.y * DEBUG_BOX_MAX_SHARE)
+		window.reset_size()
+		window.move_to_center())
 	box.add_child(share)
 	window.add_child(box)
 	window.confirmed.connect(func(): System.copy(info.text))
@@ -815,8 +829,10 @@ func _update_failed(why: String) -> void:
 func _open_disclosure() -> void:
 	var window := AcceptDialog.new()
 	window.title = L.t("What Knochengeist sends")
-	window.add_child(_wrapped(Brain.disclosure()))
+	var whole := _scrolling(Brain.disclosure())
+	window.add_child(whole)
 	EditorInterface.popup_dialog_centered(_closes_itself(window))
+	_fit_in_the_editor(whole)
 
 
 func _what_goes_where() -> Control:
@@ -826,20 +842,43 @@ func _what_goes_where() -> Control:
 	box.add_child(lead)
 	var runs_here := _wrapped(L.t(RUNS_HERE) % Brain.tool_name())
 	box.add_child(runs_here)
-	var whole := _wrapped(Brain.disclosure())
+	var whole := _scrolling(Brain.disclosure())
 	whole.visible = false
-	whole.focus_mode = Control.FOCUS_ALL
+	var list := whole.get_child(0) as Label
+	list.focus_mode = Control.FOCUS_ALL
 	var more := Button.new()
 	more.text = L.t("What it sends")
 	more.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	more.pressed.connect(func():
 		whole.visible = true
-		whole.grab_focus()
+		list.grab_focus()
 		for said_in_the_list: Control in [lead, runs_here, more]:
-			said_in_the_list.visible = false)
+			said_in_the_list.visible = false
+		_fit_in_the_editor(whole))
 	box.add_child(more)
 	box.add_child(whole)
 	return box
+
+
+func _scrolling(text: String) -> ScrollContainer:
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var words := _wrapped(text)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(words)
+	scroll.custom_minimum_size.x = words.custom_minimum_size.x + scroll.get_v_scroll_bar().get_combined_minimum_size().x
+	return scroll
+
+
+func _fit_in_the_editor(scroll: ScrollContainer) -> void:
+	await get_tree().process_frame                  # the text wraps, and so has its height, a frame after it shows
+	if not is_instance_valid(scroll) or not scroll.is_inside_tree():
+		return
+	var tallest := EditorInterface.get_base_control().size.y * LONG_TEXT_MAX_SHARE
+	scroll.custom_minimum_size.y = minf((scroll.get_child(0) as Control).get_combined_minimum_size().y, tallest)
+	var window := scroll.get_window()
+	window.reset_size()
+	window.move_to_center()
 
 
 func _wrapped(text: String) -> Label:
@@ -917,7 +956,11 @@ func _process(delta: float) -> void:
 # The app speaks another contract version: app.gd stops knocking for a while.
 func _refused() -> void:
 	_show_up(false)
-	_note(L.t("The course page and Knochengeist are different versions. Choose Project > Reload Current Project."), App.REFUSED_S)
+	_note(_refused_text(), App.REFUSED_S)
+
+
+func _refused_text() -> String:
+	return L.t("The course page and Knochengeist are different versions. Choose Project > Reload Current Project.")
 
 
 func _point_came(answer: Dictionary) -> void:

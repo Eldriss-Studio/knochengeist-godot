@@ -84,7 +84,7 @@ func start() -> void:
 	var godot := OS.get_environment("KG_HELPER_DOCTOOL")
 	var program := godot if godot != "" else OS.get_executable_path()
 	if OS.get_name() == "Windows" and program.get_extension().to_lower() in ["cmd", "bat"]:
-		dump_pid = OS.create_process("cmd.exe", ["/d", "/c", program, "--headless", "--doctool", dump_dir])
+		dump_pid = OS.create_process("cmd.exe", preload("brain.gd").through_cmd(program, PackedStringArray(["--headless", "--doctool", dump_dir])))
 	else:
 		dump_pid = OS.create_process(program, ["--headless", "--doctool", dump_dir])
 	if dump_pid <= 0:

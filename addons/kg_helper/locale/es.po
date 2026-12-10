@@ -265,8 +265,8 @@ msgstr "Knochengeist: %s."
 msgid "Last model: %s"
 msgstr "Último modelo: %s"
 
-msgid "Last question cost $%.4f"
-msgstr "La última pregunta costó $%.4f"
+msgid "Last question cost about %s"
+msgstr "La última pregunta costó aproximadamente %s"
 
 msgid "Later"
 msgstr "Más tarde"
