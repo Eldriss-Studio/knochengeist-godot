@@ -8,8 +8,10 @@ const Updates := preload("updates.gd")
 const Menu := preload("menu.gd")
 const Sources := preload("sources.gd")
 const Keys := preload("keys.gd")
+const System := preload("system.gd")
 const WIDTH := 440.0
 const GAP := 6
+const TALLEST_SHARE := 0.7         # of the editor's height: past that the settings scroll, so Save stays in view
 const QUIET := Color(1, 1, 1, 0.7)
 const CANDLE := Color("e3b44a")
 const UNCHECKED_SIGN_IN := "%s is installed. Your first question checks that you're signed in."
@@ -34,11 +36,13 @@ const TOOL := 0                    # in a GROUPS pair and a choices entry: the t
 const SOURCE := 1                  # and where Claude Code answers from ("" for the other tools)
 const ANOTHER_MODEL := "Another model…"
 const FETCH_TIMEOUT_S := 10.0
+const AI_HINT := "Pick who answers: your plan, an online service, or a model on this computer."
+const EFFORT_SAYS := "Lower effort answers sooner. Higher effort thinks longer first."
 const MODEL_NAMES := {
-	"sonnet": "Sonnet (suits most questions)",
-	"fable": "Fable (answers best, uses your limit fastest)",
-	"opus": "Opus (strong, uses your limit fast)",
-	"haiku": "Haiku (lightest)",
+	"sonnet": "Sonnet (good answers, little limit used)",
+	"fable": "Fable (best answers, most limit used)",
+	"opus": "Opus (strong answers, much limit used)",
+	"haiku": "Haiku (basic answers, least limit used)",
 }
 
 var chosen_path := ""              # empty: found automatically
@@ -58,24 +62,29 @@ var effort_list: OptionButton
 var source_box: VBoxContainer      # what another source needs: its address, key and notes
 var choices: Array = []            # per item of the AI list: [tool, source], or [] for a group heading
 var picked_source := ""            # chosen in the list, saved or not
-var model_choices: Array = []      # per item of the Model list for another source: its name, or "" for Another model…
+var model_choices: Array = []      # per item of the Model list for another source: its id, or "" for Another model…
+var model_shown: Dictionary = {}   # a model's id -> the name its source gives it, for the ones that have one
 var model_note: Label
 var route_note: Label
 var model_fetch: HTTPRequest
 var address_box: LineEdit
+var key_label: Label
+var key_link: LinkButton
 var key_row: HBoxContainer
 var key_box: LineEdit              # takes a new key; never shows the saved one
 var key_note: Label
 var remove_key: Button
 var memory_note: Label
 var model_box: LineEdit
-var effort_hint: Label             # for a tool that decides how long it thinks
+var effort_hint: Label             # what Effort does, or that the tool decides it
 var where_heading: Label
 var choosing := false             # nothing picked yet: the list says Pick one…, and the rest waits for his choice
 var waiting: Dictionary = {}       # what the rest of the AI part showed, kept while he picks
 var less_motion: CheckBox
 var check_updates: CheckBox
 var pick: EditorFileDialog
+var scroll: ScrollContainer
+var content: VBoxContainer
 var s := 1.0
 signal sign_in(tool: GDScript)
 signal install(tool: GDScript)
@@ -118,9 +127,9 @@ func _init(brain = null, claude_state := "", docs = null) -> void:
 		if choices[i][SOURCE] != "":
 			picked_source = choices[i][SOURCE]
 		_pick(choices[i][TOOL]))
-	tool_list.tooltip_text = L.t("Answers come from the AI you pick. It can be your own plan, an online service with your key, or a model on this computer.")
 	tool_list.accessibility_name = L.t("AI")
 	box.add_child(tool_list)
+	box.add_child(_quiet(L.t(AI_HINT)))
 	_source_section(box)
 	status_box = VBoxContainer.new()
 	status_box.add_theme_constant_override("separation", int(GAP * s))
@@ -199,7 +208,13 @@ func _init(brain = null, claude_state := "", docs = null) -> void:
 	options.add_child(check_updates)
 	box.add_child(_heading(L.t("Options")))
 	box.add_child(options)
-	add_child(box)
+	content = box
+	scroll = ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(box)
+	scroll.custom_minimum_size.x = WIDTH * s + scroll.get_v_scroll_bar().get_combined_minimum_size().x
+	add_child(scroll)
 	for b in [change, automatic, less_motion, check_updates, remove_key, get_ok_button(), cancel]:
 		_named(b)
 	confirmed.connect(_save)
@@ -331,9 +346,8 @@ func _show_model() -> void:
 			model_list.select(maxi(0, models.find(picked.model_from(Brain.saved_setting(picked.MODEL_SETTING)))))
 	effort_list.clear()
 	effort_list.visible = not picked.EFFORTS.is_empty()
-	effort_hint.visible = picked.EFFORTS.is_empty()
-	effort_hint.text = L.t(picked.EFFORT_HINT) if picked.EFFORTS.is_empty() else ""
-	effort_list.tooltip_text = L.t("Lower effort answers sooner. Higher effort thinks longer before it answers.")
+	effort_hint.text = L.t(picked.EFFORT_HINT if picked.EFFORTS.is_empty() else EFFORT_SAYS)
+	effort_hint.visible = effort_hint.text != ""
 	for level in picked.EFFORTS:
 		effort_list.add_item(L.t(EFFORT_NAMES.get(level, level.capitalize())))
 	if not picked.EFFORTS.is_empty():
@@ -346,6 +360,7 @@ func _show_source_models() -> void:
 	model_hint.visible = false
 	model_list.visible = true
 	model_choices = [""]
+	model_shown = {}
 	var saved := Sources.model(picked_source)
 	_add_models(Sources.known_models(picked_source) + [saved], saved)
 	model_box.text = saved
@@ -381,6 +396,7 @@ func _models_came(result: int, code: int, _headers: PackedStringArray, body: Pac
 			model_note.visible = true
 		return
 	var kept_model: String = model_choices[model_list.selected] if model_list.selected >= 0 else ""
+	model_shown = Sources.read_model_names(picked_source, body.get_string_from_utf8())
 	_add_models(Sources.read_models(picked_source, body.get_string_from_utf8()), kept_model)
 	call_deferred("_fit")
 
@@ -392,7 +408,7 @@ func _add_models(model_names: Array, kept: String) -> void:
 			model_choices.insert(model_choices.size() - 1, model_name)
 	model_list.clear()
 	for model_choice in model_choices:
-		model_list.add_item(model_choice if model_choice != "" else L.t(ANOTHER_MODEL))
+		model_list.add_item(model_shown.get(model_choice, model_choice) if model_choice != "" else L.t(ANOTHER_MODEL))
 	model_list.select(model_choices.find(kept))
 
 
@@ -420,13 +436,15 @@ func _choice_of(tool: GDScript, source: String) -> int:
 func _source_section(box: VBoxContainer) -> void:
 	source_box = VBoxContainer.new()
 	source_box.add_theme_constant_override("separation", int(GAP * s))
-	route_note = _quiet(L.t(Brain.Claude.THROUGH_CLAUDE_CODE))
+	route_note = _quiet("")
 	source_box.add_child(route_note)
 	address_box = LineEdit.new()
 	address_box.placeholder_text = L.t("Its address, like http://localhost:4000")
 	address_box.accessibility_name = L.t("Address")
 	address_box.text = Brain.saved_setting(Sources.ADDRESS_SETTING)
 	source_box.add_child(address_box)
+	key_label = _label("")
+	source_box.add_child(key_label)
 	key_row = HBoxContainer.new()
 	key_box = LineEdit.new()
 	key_box.secret = true
@@ -444,6 +462,10 @@ func _source_section(box: VBoxContainer) -> void:
 	address_box.text_changed.connect(func(_typed: String): _show_status())
 	key_row.add_child(remove_key)
 	source_box.add_child(key_row)
+	key_link = LinkButton.new()
+	key_link.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	key_link.pressed.connect(func(): System.open(Sources.key_page(picked_source)))
+	source_box.add_child(key_link)
 	key_note = _quiet("")
 	source_box.add_child(key_note)
 	memory_note = _quiet(L.t(Sources.LOCAL_MEMORY))
@@ -477,11 +499,19 @@ func _show_source() -> void:
 	address_box.visible = other and Sources.typed_address(picked_source)
 	key_row.visible = other and Sources.takes_key(picked_source)
 	key_note.visible = key_row.visible
+	key_label.visible = key_row.visible
+	key_link.visible = key_row.visible and Sources.key_page(picked_source) != ""
+	if other:
+		var no_address := Sources.typed_address(picked_source) and Sources.address(picked_source) == ""
+		route_note.text = L.t(Brain.Claude.THROUGH_CLAUDE_CODE_ALONE) if no_address else L.t(Brain.Claude.THROUGH_CLAUDE_CODE) % Sources.name(picked_source)
 	memory_note.visible = other and Sources.is_local(picked_source)
 	if key_row.visible:
 		var named := Sources.name(picked_source)
 		key_box.placeholder_text = L.t("Paste your %s key") % named if Sources.needs_key(picked_source) else L.t("Its key, if it needs one")
 		key_box.accessibility_name = L.t("%s key") % named
+		key_label.text = key_box.accessibility_name if Sources.needs_key(picked_source) else L.t("Key")
+		key_link.text = Sources.get_key(picked_source)
+		key_link.accessibility_name = key_link.text
 		var saved := Keys.read(Sources.key_name(picked_source)) != ""
 		key_note.text = L.t("A key is saved in this computer's keychain. Paste a new one to replace it.") if saved else L.t("Your key is kept in this computer's keychain, never in Godot's settings.")
 		remove_key.visible = saved
@@ -624,9 +654,15 @@ func _ready() -> void:
 
 # The window fits what it shows now: it shrinks when a picked tool has fewer choices, not only grows.
 func _fit() -> void:
-	if is_inside_tree():
-		size.y = 0
-		reset_size()
+	if not is_inside_tree():
+		return
+	var editor := EditorInterface.get_base_control()
+	scroll.custom_minimum_size.y = minf(content.get_combined_minimum_size().y, editor.size.y * TALLEST_SHARE)
+	size.y = 0
+	reset_size()
+	var editor_window := Rect2i(Vector2i.ZERO if is_embedded() else editor.get_window().position, editor.get_window().size)
+	if not editor_window.encloses(Rect2i(position, size)):
+		move_to_center()
 
 
 func _show_docs() -> void:

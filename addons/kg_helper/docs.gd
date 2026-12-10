@@ -52,9 +52,9 @@ func status_line() -> String:
 		"ready":
 			return L.t("Ready for Godot %s%s") % [godot, manual.status() if manual else ""]
 		"building":
-			return L.t("Reading the class reference from Godot %s…") % godot if reading > 0.0 else L.t("Asking Godot %s for its class reference…") % godot
+			return L.t("Reading the built-in help from Godot %s…") % godot if reading > 0.0 else L.t("Asking Godot %s for its built-in help…") % godot
 		"failed":
-			return L.t("Couldn't build the class reference. Show log has why.")
+			return L.t("Couldn't prepare Godot's built-in help. The ghost still answers, but it can't check its answers against it. Show log has why.")
 	return "Off"
 
 

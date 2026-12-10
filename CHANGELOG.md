@@ -2,6 +2,10 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 77
+
+- **Settings now explains itself in plain words.** Two grey lines sit under the AI list and under Effort. They say who answers and what Effort does. Under OpenRouter and DeepSeek you now see a key label, like "OpenRouter key", and a link, like "Get an OpenRouter key", that opens the page where you make one. OpenRouter's Model list shows each model's readable name. The model is still saved by its id. The line under the AI list says who answers, like "OpenRouter answers. Claude Code, a program on this computer, carries the question." Godot's class reference is now called "built-in help". In a short editor, Settings scrolls, so Save and Cancel stay in view.
+
 ## Version 76
 
 - **Knochengeist's home on GitHub has a new name and address: github.com/Eldriss-Studio/knochengeist-godot.** The links in the ghost's menu (the guide, the list of versions, report a problem), the update check and the manual download now use the new address, and the download file keeps its name. Older versions keep working, because GitHub sends the old address on to the new one, so they still find updates.

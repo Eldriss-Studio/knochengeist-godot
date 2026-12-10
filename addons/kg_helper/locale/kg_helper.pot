@@ -3,6 +3,9 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Project-Id-Version: Knochengeist helper\n"
 
+msgid "%s answers. Claude Code, a program on this computer, carries the question. You don't need a Claude plan."
+msgstr ""
+
 msgid "%s couldn't be installed. Show log has what its installer said."
 msgstr ""
 
@@ -87,19 +90,19 @@ msgstr ""
 msgid ", with its manual"
 msgstr ""
 
-msgid ". Couldn't fetch the manual for Godot %s, so answers use the class reference alone."
+msgid ". Couldn't fetch the manual for Godot %s, so answers use the built-in help alone."
 msgstr ""
 
 msgid ". Getting the manual for Godot %s…"
 msgstr ""
 
-msgid ". The manual for Godot %s isn't out yet, so answers use the class reference alone."
+msgid ". The manual for Godot %s isn't out yet, so answers use the built-in help alone."
 msgstr ""
 
 msgid "5-hour limit"
 msgstr ""
 
-msgid "A good model for this needs about 16 to 24 GB of graphics memory."
+msgid "A good model needs about 16 to 24 GB of graphics memory. With less, a small model answers worse and a big one answers very slowly."
 msgstr ""
 
 msgid "A key is saved in this computer's keychain. Paste a new one to replace it."
@@ -147,9 +150,6 @@ msgstr ""
 msgid "Answer still coming"
 msgstr ""
 
-msgid "Answers come from the AI you pick. It can be your own plan, an online service with your key, or a model on this computer."
-msgstr ""
-
 msgid "Anything about Godot."
 msgstr ""
 
@@ -168,7 +168,7 @@ msgstr ""
 msgid "Ask the ghost about this"
 msgstr ""
 
-msgid "Asking Godot %s for its class reference…"
+msgid "Asking Godot %s for its built-in help…"
 msgstr ""
 
 msgid "Cancel"
@@ -214,6 +214,9 @@ msgid "Claude Code reports a billing problem with your account. Check it at clau
 msgstr ""
 
 msgid "Claude Code sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log to see what it said."
+msgstr ""
+
+msgid "Claude Code, a program on this computer, carries the question. You don't need a Claude plan."
 msgstr ""
 
 msgid "Click here:"
@@ -276,7 +279,7 @@ msgstr ""
 msgid "Copy debug info…"
 msgstr ""
 
-msgid "Couldn't build the class reference. Show log has why."
+msgid "Couldn't prepare Godot's built-in help. The ghost still answers, but it can't check its answers against it. Show log has why."
 msgstr ""
 
 msgid "Couldn't save the key in this computer's keychain. Show log has the details."
@@ -324,7 +327,7 @@ msgstr ""
 msgid "Explain this code."
 msgstr ""
 
-msgid "Fable (answers best, uses your limit fastest)"
+msgid "Fable (best answers, most limit used)"
 msgstr ""
 
 msgid "Find automatically"
@@ -336,13 +339,19 @@ msgstr ""
 msgid "Found automatically."
 msgstr ""
 
+msgid "Get a DeepSeek key"
+msgstr ""
+
+msgid "Get an OpenRouter key"
+msgstr ""
+
 msgid "Getting started"
 msgstr ""
 
 msgid "Godot docs"
 msgstr ""
 
-msgid "Haiku (lightest)"
+msgid "Haiku (basic answers, least limit used)"
 msgstr ""
 
 msgid "Haunting the docs…"
@@ -393,6 +402,9 @@ msgstr ""
 msgid "Kept only on this computer"
 msgstr ""
 
+msgid "Key"
+msgstr ""
+
 msgid "Knochengeist debug info"
 msgstr ""
 
@@ -441,7 +453,7 @@ msgstr ""
 msgid "Low (answers soonest)"
 msgstr ""
 
-msgid "Lower effort answers sooner. Higher effort thinks longer before it answers."
+msgid "Lower effort answers sooner. Higher effort thinks longer first."
 msgstr ""
 
 msgid "Medium"
@@ -528,7 +540,7 @@ msgstr ""
 msgid "Options"
 msgstr ""
 
-msgid "Opus (strong, uses your limit fast)"
+msgid "Opus (strong answers, much limit used)"
 msgstr ""
 
 msgid "Paste your %s key"
@@ -549,6 +561,9 @@ msgstr ""
 msgid "Pick the AI tool that answers you first. It can be one you already pay for, or a model with a key."
 msgstr ""
 
+msgid "Pick who answers: your plan, an online service, or a model on this computer."
+msgstr ""
+
 msgid "Pick…"
 msgstr ""
 
@@ -558,7 +573,7 @@ msgstr ""
 msgid "Read how it works"
 msgstr ""
 
-msgid "Reading the class reference from Godot %s…"
+msgid "Reading the built-in help from Godot %s…"
 msgstr ""
 
 msgid "Ready for Godot %s%s"
@@ -621,7 +636,7 @@ msgstr ""
 msgid "Somewhere else"
 msgstr ""
 
-msgid "Sonnet (suits most questions)"
+msgid "Sonnet (good answers, little limit used)"
 msgstr ""
 
 msgid "Step %d of %d:"
@@ -690,7 +705,7 @@ msgstr ""
 msgid "This Mac's keychain can't be reached, so the key wasn't saved."
 msgstr ""
 
-msgid "This computer has no keychain the helper can use, so the key wasn't saved. Install libsecret-tools (secret-tool), then try again."
+msgid "This computer has no safe place to keep the key, so it wasn't saved. Try again after you install libsecret-tools."
 msgstr ""
 
 msgid "This node:"
@@ -700,9 +715,6 @@ msgid "This one:"
 msgstr ""
 
 msgid "This property:"
-msgstr ""
-
-msgid "This runs through Claude Code on this computer. You don't need a Claude plan."
 msgstr ""
 
 msgid "This section:"

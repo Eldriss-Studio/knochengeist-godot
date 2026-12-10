@@ -22,12 +22,6 @@ msgstr "%s: %d%% usado, se reinicia %s"
 msgid ", with its manual"
 msgstr ", con su manual"
 
-msgid ". Couldn't fetch the manual for Godot %s, so answers use the class reference alone."
-msgstr ". No se pudo descargar el manual de Godot %s, así que las respuestas usan solo la referencia de clases."
-
-msgid ". The manual for Godot %s isn't out yet, so answers use the class reference alone."
-msgstr ". El manual de Godot %s todavía no salió, así que las respuestas usan solo la referencia de clases."
-
 msgid "5-hour limit"
 msgstr "límite de 5 horas"
 
@@ -72,9 +66,6 @@ msgstr "Preguntar al fantasma"
 
 msgid "Ask the ghost about this"
 msgstr "Preguntar al fantasma sobre esto"
-
-msgid "Asking Godot %s for its class reference…"
-msgstr "Pidiendo a Godot %s su referencia de clases…"
 
 msgid "Cancel"
 msgstr "Cancelar"
@@ -187,9 +178,6 @@ msgstr "Copiar"
 msgid "Copy debug info…"
 msgstr "Copiar información de depuración…"
 
-msgid "Couldn't build the class reference. Show log has why."
-msgstr "No se pudo crear la referencia de clases. En Mostrar registro está el motivo."
-
 msgid "Counting my ribs…"
 msgstr "Contando mis costillas…"
 
@@ -205,9 +193,6 @@ msgstr "Flotando por el manual…"
 msgid "Explain the last error"
 msgstr "Explicar el último error"
 
-msgid "Fable (answers best, uses your limit fastest)"
-msgstr "Fable (responde mejor, gasta tu límite más rápido)"
-
 msgid "Find automatically"
 msgstr "Buscar automáticamente"
 
@@ -216,9 +201,6 @@ msgstr "Encontrado automáticamente."
 
 msgid "Godot docs"
 msgstr "Documentación de Godot"
-
-msgid "Haiku (lightest)"
-msgstr "Haiku (el más ligero)"
 
 msgid "Haunting the docs…"
 msgstr "Rondando la documentación…"
@@ -310,9 +292,6 @@ msgstr "Abre una terminal, ejecuta %s e inicia sesión. Luego vuelve a preguntar
 msgid "Open the course page"
 msgstr "Abrir la página del curso"
 
-msgid "Opus (strong, uses your limit fast)"
-msgstr "Opus (potente, gasta tu límite rápido)"
-
 msgid "Peering through the walls…"
 msgstr "Mirando a través de las paredes…"
 
@@ -321,9 +300,6 @@ msgstr "Sacudiendo mis huesos…"
 
 msgid "Read how it works"
 msgstr "Leer cómo funciona"
-
-msgid "Reading the class reference from Godot %s…"
-msgstr "Leyendo la referencia de clases de Godot %s…"
 
 msgid "Ready for Godot %s%s"
 msgstr "Listo para Godot %s%s"
@@ -360,9 +336,6 @@ msgstr "Iniciar sesión…"
 
 msgid "Signed in to %s"
 msgstr "Sesión iniciada en %s"
-
-msgid "Sonnet (suits most questions)"
-msgstr "Sonnet (sirve para la mayoría de las preguntas)"
 
 msgid "That didn't work. Is the course page still running?"
 msgstr "Eso no funcionó. ¿La página del curso sigue abierta?"
@@ -512,9 +485,6 @@ msgstr "[b]Estoy aquí[/b], pero hay un problema: %s. Haz clic en el fantasma pa
 msgid "Effort"
 msgstr "Esfuerzo"
 
-msgid "Lower effort answers sooner. Higher effort thinks longer before it answers."
-msgstr "Menos esfuerzo responde antes. Más esfuerzo piensa más antes de responder."
-
 msgid "Low (answers soonest)"
 msgstr "Bajo (responde antes)"
 
@@ -659,9 +629,6 @@ msgstr "No se pudo guardar la clave en el llavero de este equipo. En Mostrar reg
 msgid "This Mac's keychain can't be reached, so the key wasn't saved."
 msgstr "No se puede acceder al llavero de este Mac, así que la clave no se guardó."
 
-msgid "This computer has no keychain the helper can use, so the key wasn't saved. Install libsecret-tools (secret-tool), then try again."
-msgstr "Este equipo no tiene un llavero que el complemento pueda usar, así que la clave no se guardó. Instala libsecret-tools (secret-tool) e inténtalo de nuevo."
-
 msgid "Knochengeist menu"
 msgstr "Menú de Knochengeist"
 
@@ -743,9 +710,6 @@ msgstr "%s no conoce el modelo indicado en Ajustes. Revisa su nombre y vuelve a 
 msgid "Nothing answered from %s. Start it, then ask again."
 msgstr "No respondió nada desde %s. Ponlo en marcha y vuelve a preguntar."
 
-msgid "A good model for this needs about 16 to 24 GB of graphics memory."
-msgstr "Un buen modelo para esto necesita unos 16 a 24 GB de memoria gráfica."
-
 msgid "Each question goes to {company}, with your account."
 msgstr "Cada pregunta va a {company}, con tu cuenta."
 
@@ -811,12 +775,6 @@ msgstr "En este equipo"
 
 msgid "Somewhere else"
 msgstr "Otro lugar"
-
-msgid "Answers come from the AI you pick. It can be your own plan, an online service with your key, or a model on this computer."
-msgstr "Las respuestas vienen de la IA que elijas. Puede ser tu propio plan, un servicio en línea con tu clave o un modelo en este equipo."
-
-msgid "This runs through Claude Code on this computer. You don't need a Claude plan."
-msgstr "Esto funciona con Claude Code en este equipo. No necesitas un plan de Claude."
 
 msgid "%s isn't answering at %s. Make sure it's running, then open Settings again."
 msgstr "%s no responde en %s. Comprueba que esté funcionando y vuelve a abrir Ajustes."
@@ -916,3 +874,57 @@ msgstr "Qué envía"
 
 msgid "Knochengeist runs %s on this computer to answer."
 msgstr "Knochengeist ejecuta %s en esta computadora para responder."
+
+msgid "%s answers. Claude Code, a program on this computer, carries the question. You don't need a Claude plan."
+msgstr "%s responde. Claude Code, un programa de este equipo, lleva la pregunta. No necesitas un plan de Claude."
+
+msgid ". Couldn't fetch the manual for Godot %s, so answers use the built-in help alone."
+msgstr ". No se pudo descargar el manual de Godot %s, así que las respuestas usan solo la ayuda integrada."
+
+msgid ". The manual for Godot %s isn't out yet, so answers use the built-in help alone."
+msgstr ". El manual de Godot %s todavía no salió, así que las respuestas usan solo la ayuda integrada."
+
+msgid "A good model needs about 16 to 24 GB of graphics memory. With less, a small model answers worse and a big one answers very slowly."
+msgstr "Un buen modelo necesita unos 16 a 24 GB de memoria gráfica. Con menos, un modelo chico responde peor y uno grande responde muy lento."
+
+msgid "Asking Godot %s for its built-in help…"
+msgstr "Pidiendo a Godot %s su ayuda integrada…"
+
+msgid "Claude Code, a program on this computer, carries the question. You don't need a Claude plan."
+msgstr "Claude Code, un programa de este equipo, lleva la pregunta. No necesitas un plan de Claude."
+
+msgid "Couldn't prepare Godot's built-in help. The ghost still answers, but it can't check its answers against it. Show log has why."
+msgstr "No se pudo preparar la ayuda integrada de Godot. El fantasma igual responde, pero no puede comprobar sus respuestas con ella. En Mostrar registro está el motivo."
+
+msgid "Fable (best answers, most limit used)"
+msgstr "Fable (las mejores respuestas, gasta el máximo de límite)"
+
+msgid "Get a DeepSeek key"
+msgstr "Consigue una clave de DeepSeek"
+
+msgid "Get an OpenRouter key"
+msgstr "Consigue una clave de OpenRouter"
+
+msgid "Haiku (basic answers, least limit used)"
+msgstr "Haiku (respuestas básicas, gasta menos límite)"
+
+msgid "Key"
+msgstr "Clave"
+
+msgid "Lower effort answers sooner. Higher effort thinks longer first."
+msgstr "Menos esfuerzo responde antes. Más esfuerzo piensa más antes."
+
+msgid "Opus (strong answers, much limit used)"
+msgstr "Opus (respuestas potentes, gasta mucho límite)"
+
+msgid "Pick who answers: your plan, an online service, or a model on this computer."
+msgstr "Elige quién responde: tu plan, un servicio en línea o un modelo en este equipo."
+
+msgid "Reading the built-in help from Godot %s…"
+msgstr "Leyendo la ayuda integrada de Godot %s…"
+
+msgid "Sonnet (good answers, little limit used)"
+msgstr "Sonnet (buenas respuestas, gasta poco límite)"
+
+msgid "This computer has no safe place to keep the key, so it wasn't saved. Try again after you install libsecret-tools."
+msgstr "Este equipo no tiene un lugar seguro para guardar la clave, así que no se guardó. Inténtalo de nuevo después de instalar libsecret-tools."

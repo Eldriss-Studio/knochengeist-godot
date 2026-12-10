@@ -105,7 +105,7 @@ static func _missing() -> String:
 		"macOS":
 			return L.t("This Mac's keychain can't be reached, so the key wasn't saved.")
 		_:
-			return L.t("This computer has no keychain the helper can use, so the key wasn't saved. Install libsecret-tools (secret-tool), then try again.")
+			return L.t("This computer has no safe place to keep the key, so it wasn't saved. Try again after you install libsecret-tools.")
 
 
 # Runs `work` with the name and key in the environment its child process inherits, then clears them.

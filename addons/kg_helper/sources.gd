@@ -29,13 +29,17 @@ const MODELS_VAR := "KG_HELPER_MODELS_%s"    # a test's stand-in for where a sou
 # "path" on its address), the JSON array holding it ("list"), each entry's name field ("name"), and the
 # ending a name must have ("ending"); none for one he types. address: "" for one he types. maker: a fixed one, or "from model"
 # for an id that starts with it (google/gemini-2.5-flash). token: what a local server takes for a key.
+# shown (in models): the field with a name people can read, when its list has one. key_page and get_key:
+# where a key is made, and the link's words.
 const ALL := {
 	CLAUDE: {"name": "Claude", "address": "", "key": "none", "model": "", "local": false},
 	"openrouter": {"label": "OpenRouter", "name": "OpenRouter", "address": "https://openrouter.ai/api", "key": "needed",
 		"model": "baidu/ernie-5.5-flash-preview:free", "local": false, "maker": "from model",
-		"models": {"url": "https://openrouter.ai/api/v1/models", "list": "data", "name": "id", "ending": ":free"}},
+		"models": {"url": "https://openrouter.ai/api/v1/models", "list": "data", "name": "id", "shown": "name", "ending": ":free"},
+		"key_page": "https://openrouter.ai/keys", "get_key": "Get an OpenRouter key"},
 	"deepseek": {"label": "DeepSeek", "name": "DeepSeek", "address": "https://api.deepseek.com/anthropic", "key": "needed",
-		"model": "deepseek-flash", "local": false, "maker": "DeepSeek", "models": ["deepseek-flash", "deepseek-v4-pro"]},
+		"model": "deepseek-flash", "local": false, "maker": "DeepSeek", "models": ["deepseek-flash", "deepseek-v4-pro"],
+		"key_page": "https://platform.deepseek.com/api_keys", "get_key": "Get a DeepSeek key"},
 	"ollama": {"label": "Ollama (on this computer)", "name": "Ollama", "address": "http://localhost:11434", "key": "none",
 		"model": "qwen3-coder:30b", "local": true, "token": "ollama",
 		"models": {"path": "/api/tags", "list": "models", "name": "name"}},
@@ -57,7 +61,7 @@ const PROBLEMS := {
 	"bad_model": "%s doesn't know the model set in Settings. Check its name, then save it again.",
 	"not_running": "Nothing answered from %s. Start it, then ask again.",
 }
-const LOCAL_MEMORY := "A good model for this needs about 16 to 24 GB of graphics memory."
+const LOCAL_MEMORY := "A good model needs about 16 to 24 GB of graphics memory. With less, a small model answers worse and a big one answers very slowly."
 const NOT_RUNNING := "%s isn't answering at %s. Make sure it's running, then open Settings again."
 const LOOKING := "Looking for models…"
 
@@ -149,15 +153,38 @@ static func known_models(id: String) -> Array:
 
 static func read_models(id: String, body: String) -> Array:
 	var where = ALL[id].get("models")
-	var said = Json.read(body)
 	var names: Array = []
-	if not where is Dictionary or not said is Dictionary or not said.get(where["list"]) is Array:
-		return names
-	for model in said[where["list"]]:
-		var model_name = model.get(where["name"]) if model is Dictionary else null
-		if model_name is String and model_name.ends_with(where.get("ending", "")):
-			names.append(model_name)
+	for model in _listed(id, body):
+		if model[where["name"]].ends_with(where.get("ending", "")):
+			names.append(model[where["name"]])
 	return names
+
+
+static func read_model_names(id: String, body: String) -> Dictionary:
+	var where = ALL[id].get("models")
+	var shown: Dictionary = {}
+	for model in _listed(id, body):
+		var readable = model.get(where.get("shown", ""))
+		if readable is String and readable.strip_edges() != "":
+			shown[model[where["name"]]] = readable.strip_edges()
+	return shown
+
+
+static func _listed(id: String, body: String) -> Array:
+	var where = ALL[id].get("models")
+	var said = Json.read(body)
+	if not where is Dictionary or not said is Dictionary or not said.get(where["list"]) is Array:
+		return []
+	return said[where["list"]].filter(func(model): return model is Dictionary and model.get(where["name"]) is String)
+
+
+## Where a key for it is made, or "" when the helper knows no such page.
+static func key_page(id: String) -> String:
+	return ALL[id].get("key_page", "")
+
+
+static func get_key(id: String) -> String:
+	return L.t(ALL[id].get("get_key", ""))
 
 
 static func key_name(id: String) -> String:

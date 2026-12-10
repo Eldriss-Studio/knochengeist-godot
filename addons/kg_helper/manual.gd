@@ -167,9 +167,9 @@ func status() -> String:
 		"ready":
 			return L.t(", with its manual")
 		"not out":
-			return L.t(". The manual for Godot %s isn't out yet, so answers use the class reference alone.") % minor
+			return L.t(". The manual for Godot %s isn't out yet, so answers use the built-in help alone.") % minor
 		"failed":
-			return L.t(". Couldn't fetch the manual for Godot %s, so answers use the class reference alone.") % minor
+			return L.t(". Couldn't fetch the manual for Godot %s, so answers use the built-in help alone.") % minor
 		"fetching", "loading":
 			return L.t(". Getting the manual for Godot %s…") % minor
 	return ""
