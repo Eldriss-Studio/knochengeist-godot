@@ -13,7 +13,7 @@ signal changed(state: String)
 const Brain := preload("brain.gd")
 const Bm25 := preload("bm25.gd")
 const Docs := preload("docs.gd")
-const RELEASE := "https://api.github.com/repos/Eldriss-Studio/knochengeist-helper/releases/tags/manual-%s"
+const RELEASE := "https://api.github.com/repos/Eldriss-Studio/knochengeist-godot/releases/tags/manual-%s"
 const TIMEOUT_S := 30.0
 const RETRY_S := 86400.0           # not out yet, or couldn't fetch: try again the next day
 

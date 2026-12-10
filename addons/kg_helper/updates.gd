@@ -10,7 +10,7 @@ signal installed(version: String)
 signal failed(why: String)
 
 const Brain := preload("brain.gd")
-const LATEST := "https://api.github.com/repos/Eldriss-Studio/knochengeist-helper/releases/latest"
+const LATEST := "https://api.github.com/repos/Eldriss-Studio/knochengeist-godot/releases/latest"
 const SETTING := "knochengeist/check_for_updates"
 const CHECKED_AT := "update_checked_at"
 const DAY_S := 86400

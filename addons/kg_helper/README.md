@@ -12,7 +12,7 @@ The ghost answers through an AI tool you already use: Claude Code, Codex or GitH
 
 ## The full guide
 
-It covers what each question sends and how to install the AI tools. Read it at https://github.com/Eldriss-Studio/knochengeist-helper.
+It covers what each question sends and how to install the AI tools. Read it at https://github.com/Eldriss-Studio/knochengeist-godot.
 
 ## License
 

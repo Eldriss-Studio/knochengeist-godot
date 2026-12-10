@@ -2,6 +2,10 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 76
+
+- **Knochengeist's home on GitHub has a new name and address: github.com/Eldriss-Studio/knochengeist-godot.** The links in the ghost's menu (the guide, the list of versions, report a problem), the update check and the manual download now use the new address, and the download file keeps its name. Older versions keep working, because GitHub sends the old address on to the new one, so they still find updates.
+
 ## Version 75
 
 - **The ghost's menu is shorter, and Copy debug info shows more.** The menu now has at most two grey rows. The first says "Using Claude Code". The second shows your plan and the limit in use, like "Claude Max 20x · Weekly limit: 2% used, resets in 6 days". When the limit is nearly used up (the ring shows, from 80%), the number moves to the first row: "Using Claude Code · Weekly limit: 86% used, resets in 6 days". With an API key, the cost of your last question is shown in cents, like "Last question cost about 1.2¢". Copy debug info now lists the plan, the usage and the last model, and it writes your home folder as "~" on every system. The tool's file and the last model are still in Settings. When you tick "Include my last 5 answers that didn't help", the box grows so the added text shows without scrolling.

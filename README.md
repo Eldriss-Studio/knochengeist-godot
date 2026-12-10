@@ -12,7 +12,7 @@ It answers through an AI tool you already use: Claude Code, Codex or GitHub Copi
 
 ## Install
 
-1. Download `knochengeist-helper-<version>.zip` from the [latest release](https://github.com/Eldriss-Studio/knochengeist-helper/releases/latest) and unzip it.
+1. Download `knochengeist-helper-<version>.zip` from the [latest release](https://github.com/Eldriss-Studio/knochengeist-godot/releases/latest) and unzip it.
 2. Copy its `addons/kg_helper` folder into your project's `addons` folder. Make the `addons` folder if your project doesn't have one.
 3. In Godot, open **Project > Project Settings > Plugins** and turn on **Knochengeist**.
 
@@ -97,7 +97,7 @@ When the ghost can't answer, it's dimmed, and the first line of its menu says wh
 
 When you reach your plan's limit, the card says so and when it resets. For anything else, the card says "That didn't work": ask again, and if it keeps happening, open **Show log**.
 
-To report a problem, use **Copy debug info…** in the ghost's menu and paste it into a new issue in [this repo's Issues](https://github.com/Eldriss-Studio/knochengeist-helper/issues). It has the versions and how your tool is set up, never a token.
+To report a problem, use **Copy debug info…** in the ghost's menu and paste it into a new issue in [this repo's Issues](https://github.com/Eldriss-Studio/knochengeist-godot/issues). It has the versions and how your tool is set up, never a token.
 
 ## Updating and turning it off
 
@@ -113,7 +113,7 @@ If you're taking a Knochengeist course and its course page is running on your co
 
 | Version | Godot |
 |---|---|
-| 51 to 75 | 4.6 and newer |
+| 51 to 76 | 4.6 and newer |
 | 28 to 50 | 4.7 and newer |
 | 24 to 27 | 4.6 and newer (tested on 4.7) |
 
