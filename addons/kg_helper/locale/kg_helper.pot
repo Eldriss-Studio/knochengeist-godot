@@ -336,6 +336,9 @@ msgstr ""
 msgid "First:"
 msgstr ""
 
+msgid "Follow-up question"
+msgstr ""
+
 msgid "Found automatically."
 msgstr ""
 

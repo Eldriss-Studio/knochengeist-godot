@@ -928,3 +928,6 @@ msgstr "Sonnet (boas respostas, gasta pouco limite)"
 
 msgid "This computer has no safe place to keep the key, so it wasn't saved. Try again after you install libsecret-tools."
 msgstr "Este computador não tem um lugar seguro para guardar a chave, então ela não foi guardada. Tente de novo depois de instalar o libsecret-tools."
+
+msgid "Follow-up question"
+msgstr "Pergunta de acompanhamento"

@@ -2,6 +2,10 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 78
+
+- **Settings keeps one size.** The window has the same width whichever AI you pick, and it no longer leaves an empty band above Cancel and Save. A long location of the AI tool shows its file name, and the sign-in line wraps. With the keyboard, Settings opens on the AI list, and Tab ends on Cancel, then Save. The box under an answer is now named "Follow-up question" for screen readers.
+
 ## Version 77
 
 - **Settings now explains itself in plain words.** Two grey lines sit under the AI list and under Effort. They say who answers and what Effort does. Under OpenRouter and DeepSeek you now see a key label, like "OpenRouter key", and a link, like "Get an OpenRouter key", that opens the page where you make one. OpenRouter's Model list shows each model's readable name. The model is still saved by its id. The line under the AI list says who answers, like "OpenRouter answers. Claude Code, a program on this computer, carries the question." Godot's class reference is now called "built-in help". In a short editor, Settings scrolls, so Save and Cancel stay in view.

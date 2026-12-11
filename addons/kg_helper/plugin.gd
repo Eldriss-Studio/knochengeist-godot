@@ -439,8 +439,7 @@ func _open_settings() -> void:
 	settings.confirmed.connect(brain.check)
 	settings.saved_lacking.connect(func(why: String): _note(why, SAVED_LACKING_S))
 	EditorInterface.popup_dialog_centered(_closes_itself(settings))
-	if not Brain.picked():
-		settings.tool_list.grab_focus()      # what he came to do
+	settings.tool_list.grab_focus()
 
 
 ## What the button on an offer does: pick an AI tool, sign in, or show what went wrong.

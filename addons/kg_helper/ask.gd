@@ -302,6 +302,7 @@ func answered(answer: String, can_show: bool) -> void:
 	rate_row.visible = true
 	following = true
 	field.placeholder_text = L.t("Ask a follow-up…")
+	field.accessibility_name = L.t("Follow-up question")
 	field.text = ""
 	field.visible = true
 	_fit()
@@ -489,6 +490,7 @@ func _show(text: String, asking: bool, can_show: bool, keeps_aside := false) -> 
 	_hide_rating()
 	following = false
 	field.placeholder_text = L.t(ASKING_HINT)
+	field.accessibility_name = L.t("Your question")
 	field.visible = asking
 	ask_button.visible = asking
 	show_button.visible = can_show

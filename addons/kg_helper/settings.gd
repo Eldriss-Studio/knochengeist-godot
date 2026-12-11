@@ -84,6 +84,7 @@ var less_motion: CheckBox
 var check_updates: CheckBox
 var pick: EditorFileDialog
 var scroll: ScrollContainer
+var cancel_button: Button
 var content: VBoxContainer
 var s := 1.0
 signal sign_in(tool: GDScript)
@@ -94,7 +95,7 @@ signal saved_lacking(why: String)     # saved while its source still lacks a key
 func _init(brain = null, claude_state := "", docs = null) -> void:
 	title = L.t("Knochengeist settings")
 	ok_button_text = L.t("Save")
-	var cancel := add_cancel_button(L.t("Cancel"))
+	cancel_button = add_cancel_button(L.t("Cancel"))
 	s = EditorInterface.get_editor_scale()
 	var box := VBoxContainer.new()
 	box.custom_minimum_size = Vector2(WIDTH, 0) * s
@@ -146,6 +147,10 @@ func _init(brain = null, claude_state := "", docs = null) -> void:
 	model_hint = _quiet("")
 	effort_list = OptionButton.new()
 	effort_hint = _quiet("")
+	for list in [tool_list, model_list, effort_list]:
+		list.fit_to_longest_item = false
+		list.clip_text = true
+		list.mouse_entered.connect(func(): list.tooltip_text = list.text)
 	model_list.accessibility_name = L.t("Model")
 	model_list.item_selected.connect(func(_i: int): _show_model_box())
 	effort_list.accessibility_name = L.t("Effort")
@@ -178,6 +183,7 @@ func _init(brain = null, claude_state := "", docs = null) -> void:
 	where.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	where.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	where.mouse_filter = Control.MOUSE_FILTER_PASS       # its tooltip has the whole path
+	where.resized.connect(_show_path)
 	row.add_child(where)
 	var change := Button.new()
 	change.text = L.t("Choose file…")
@@ -209,13 +215,13 @@ func _init(brain = null, claude_state := "", docs = null) -> void:
 	box.add_child(_heading(L.t("Options")))
 	box.add_child(options)
 	content = box
+	content.minimum_size_changed.connect(func(): call_deferred("_fit"))
 	scroll = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(box)
-	scroll.custom_minimum_size.x = WIDTH * s + scroll.get_v_scroll_bar().get_combined_minimum_size().x
 	add_child(scroll)
-	for b in [change, automatic, less_motion, check_updates, remove_key, get_ok_button(), cancel]:
+	for b in [change, automatic, less_motion, check_updates, remove_key, get_ok_button(), cancel_button]:
 		_named(b)
 	confirmed.connect(_save)
 	if choosing:
@@ -261,8 +267,7 @@ func _pick(tool: GDScript) -> void:
 	_show_status()
 	_show_model()
 	_show_found()
-	if visible:
-		reset_size.call_deferred()          # it fits the picked tool's sections, with no room left over
+	call_deferred("_fit")
 
 
 func _show_status() -> void:
@@ -293,6 +298,7 @@ func _show_status() -> void:
 	var status := Label.new()
 	status.text = text
 	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(status)
 	if state == "missing":
 		var install_button := Button.new()
@@ -546,17 +552,37 @@ func _quiet(text: String) -> Label:
 	return label
 
 
+func _show_path() -> void:
+	var whole := Brain._short(where.tooltip_text)
+	if whole == "":
+		where.text = L.t("Not found")
+		return
+	var slash := "\\" if whole.contains("\\") and not whole.contains("/") else "/"
+	var folders := whole.split(slash)
+	var shown := whole
+	var kept_from := 1
+	while not _fits(shown) and kept_from < folders.size() - 1:
+		kept_from += 1
+		shown = slash.join(PackedStringArray([folders[0], "…"]) + folders.slice(kept_from))
+	if where.text != shown:
+		where.text = shown
+
+
+func _fits(text: String) -> bool:
+	return where.size.x <= 0 or where.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, where.get_theme_font_size("font_size")).x <= where.size.x
+
+
 # Says which copy of the picked tool is used and how it was picked, so nothing is an empty box to guess about.
 func _show_found() -> void:
 	automatic.visible = chosen_path != ""
 	if chosen_path != "":
-		where.text = Brain._short(chosen_path)
 		where.tooltip_text = chosen_path
+		_show_path()
 		how.text = L.t("You chose this file.") if FileAccess.file_exists(chosen_path) else L.t("There's no file at this location. Choose another file, or use Find automatically.")
 		return
 	var at := Brain.find_for(picked)
-	where.text = Brain._short(at) if at != "" else L.t("Not found")
 	where.tooltip_text = at
+	_show_path()
 	how.text = L.t("Found automatically.") if at != "" else L.t(picked.INSTALL_HINT)
 	call_deferred("_fit")
 
@@ -650,6 +676,25 @@ func _docs_section(box: VBoxContainer, docs: Node) -> void:
 
 func _ready() -> void:
 	call_deferred("_fit")                       # once shown, at the size of what it shows
+	_room_for(model_list, MODEL_NAMES.values())
+	_room_for(effort_list, EFFORT_NAMES.values())
+	var tab_round: Array[Control] = [check_updates, cancel_button, get_ok_button(), tool_list]      # Godot puts Save before Cancel on some systems
+	for i in tab_round.size() - 1:
+		tab_round[i].focus_next = tab_round[i].get_path_to(tab_round[i + 1])
+		tab_round[i + 1].focus_previous = tab_round[i + 1].get_path_to(tab_round[i])
+
+
+func _room_for(list: OptionButton, entries: Array) -> void:
+	var widest := 0.0
+	for entry in entries:
+		widest = maxf(widest, list.get_theme_font("font").get_string_size(L.t(entry), HORIZONTAL_ALIGNMENT_LEFT, -1, list.get_theme_font_size("font_size")).x)
+	var filled := OptionButton.new()        # an empty list is narrower than one with an entry picked
+	filled.fit_to_longest_item = false
+	filled.clip_text = true
+	filled.add_item(" ")
+	list.get_parent().add_child(filled)
+	(list.get_parent() as Control).custom_minimum_size.x = ceilf(filled.get_minimum_size().x + widest)      # the column, so it holds when the list is hidden
+	filled.free()
 
 
 # The window fits what it shows now: it shrinks when a picked tool has fewer choices, not only grows.
@@ -657,6 +702,7 @@ func _fit() -> void:
 	if not is_inside_tree():
 		return
 	var editor := EditorInterface.get_base_control()
+	scroll.custom_minimum_size.x = content.get_combined_minimum_size().x + scroll.get_v_scroll_bar().get_combined_minimum_size().x     # room for the bar even when nothing scrolls, so the width never changes
 	scroll.custom_minimum_size.y = minf(content.get_combined_minimum_size().y, editor.size.y * TALLEST_SHARE)
 	size.y = 0
 	reset_size()
