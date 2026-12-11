@@ -13,13 +13,14 @@ signal checked(state: String, path: String)     # state: "unpicked", "checking",
 # What a problem says for a tool that doesn't word its own (each tool's adapter has its PROBLEMS); %s is the tool.
 const PROBLEMS := {
 	"unpicked": "Pick the AI tool that answers you first. It can be one you already pay for, or a model with a key.",
-	"missing": "%s isn't installed. Click the ghost and choose Install %s… from its menu. Then sign in once, and ask again.",
-	"signed_out": "%s isn't signed in. Click the ghost and choose Sign in to %s… from its menu. Then ask again.",
+	"missing": "%s isn't installed. Press Install %s… below. Then sign in once, and ask again.",
+	"signed_out": "%s isn't signed in. Press Sign in to %s… below, then ask again.",
 	"failed": "That didn't work. Try again, or open Show log in the ghost's menu to see why.",
+	"wont_start": "%s won't start. Show log, here or in the ghost's menu, has what it said.",
 	"limit": "You've reached your plan's limit for %s. Try again later.",
 	"not_there": "%s isn't at the file you chose. Open Settings in the ghost's menu, then choose its file again or pick Find automatically.",
-	"login_skipped": "%s didn't use your sign-in for this question, though it says you're signed in. Knochengeist may need an update. Show log has the details.",
-	"unknown": "%s sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log to see what it said.",
+	"login_skipped": "%s didn't use your sign-in for this question, though it says you're signed in. Knochengeist may need an update. Show log in the ghost's menu has the details.",
+	"unknown": "%s sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in the ghost's menu to see what it said.",
 	"billing": "%s reports a billing problem with your account. Check your plan on its website.",
 }
 
@@ -478,6 +479,11 @@ func _poll_check(delta: float) -> void:
 		if now == "wont_start":
 			log_line("%s check: it exited with %d. It said: %s" % [_tool().NAME, exit_code, (said + also).strip_edges().left(300).replace("\n", " ")])
 		_now(now, find_for(_tool()))
+
+
+## True while the tool is being looked for or asked whether he is signed in: what the last check found may be stale.
+func checking_now() -> bool:
+	return shell_pid != 0 or check_pid != 0
 
 
 func stop_check() -> void:

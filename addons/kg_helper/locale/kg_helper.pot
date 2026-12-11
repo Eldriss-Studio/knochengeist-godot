@@ -6,13 +6,13 @@ msgstr ""
 msgid "%s answers. Claude Code, a program on this computer, carries the question. You don't need a Claude plan."
 msgstr ""
 
-msgid "%s couldn't be installed. Show log has what its installer said."
+msgid "%s couldn't be installed. Show log in the ghost's menu has what its installer said."
 msgstr ""
 
 msgid "%s couldn't be installed. Try Install… again, or install it from %s."
 msgstr ""
 
-msgid "%s didn't use your sign-in for this question, though it says you're signed in. Knochengeist may need an update. Show log has the details."
+msgid "%s didn't use your sign-in for this question, though it says you're signed in. Knochengeist may need an update. Show log in the ghost's menu has the details."
 msgstr ""
 
 msgid "%s doesn't know the model set in Settings. Check its name, then save it again."
@@ -39,19 +39,19 @@ msgstr ""
 msgid "%s is still going in the terminal after 15 minutes. When it ends, come back to Godot."
 msgstr ""
 
-msgid "%s isn't answering at %s. Make sure it's running, then open Settings again."
-msgstr ""
-
 msgid "%s isn't at the file you chose"
 msgstr ""
 
 msgid "%s isn't at the file you chose. Open Settings in the ghost's menu, then choose its file again or pick Find automatically."
 msgstr ""
 
-msgid "%s isn't installed. Click the ghost and choose Install %s… from its menu. Then sign in once, and ask again."
+msgid "%s isn't installed. Press Install %s… below. Then sign in once, and ask again."
 msgstr ""
 
-msgid "%s isn't signed in. Click the ghost and choose Sign in to %s… from its menu. Then ask again."
+msgid "%s isn't running. Start it, then press Try again."
+msgstr ""
+
+msgid "%s isn't signed in. Press Sign in to %s… below, then ask again."
 msgstr ""
 
 msgid "%s key"
@@ -66,7 +66,7 @@ msgstr ""
 msgid "%s reports a billing problem with your account. Check your plan on its website."
 msgstr ""
 
-msgid "%s sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log to see what it said."
+msgid "%s sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in the ghost's menu to see what it said."
 msgstr ""
 
 msgid "%s to ask."
@@ -79,6 +79,9 @@ msgid "%s wasn't run. Ask again to allow it."
 msgstr ""
 
 msgid "%s won't start"
+msgstr ""
+
+msgid "%s won't start. Show log, here or in the ghost's menu, has what it said."
 msgstr ""
 
 msgid "%s: %d%% used"
@@ -180,10 +183,16 @@ msgstr ""
 msgid "Check for updates"
 msgstr ""
 
+msgid "Check sign-in now"
+msgstr ""
+
 msgid "Checking %s…"
 msgstr ""
 
 msgid "Checking a name against your Godot…"
+msgstr ""
+
+msgid "Checking your sign-in…"
 msgstr ""
 
 msgid "Choose %s > %s in the menu bar at the top of the screen."
@@ -198,22 +207,19 @@ msgstr ""
 msgid "Claude Code (Claude plan)"
 msgstr ""
 
-msgid "Claude Code didn't use your sign-in for this question, though it says you're signed in. This helper may need an update. Show log has the details."
+msgid "Claude Code didn't use your sign-in for this question, though it says you're signed in. This helper may need an update. Show log in the ghost's menu has the details."
 msgstr ""
 
 msgid "Claude Code isn't at the file you chose. Open Settings in the ghost's menu, then choose its file again or pick Find automatically."
 msgstr ""
 
-msgid "Claude Code isn't installed. Click the ghost and choose Install Claude Code… from its menu. Then sign in once, and ask again."
-msgstr ""
-
-msgid "Claude Code isn't signed in. Open a terminal, run claude, and sign in. Then ask again."
+msgid "Claude Code isn't installed. Press Install Claude Code… below. Then sign in once, and ask again."
 msgstr ""
 
 msgid "Claude Code reports a billing problem with your account. Check it at claude.ai."
 msgstr ""
 
-msgid "Claude Code sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log to see what it said."
+msgid "Claude Code sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in the ghost's menu to see what it said."
 msgstr ""
 
 msgid "Claude Code, a program on this computer, carries the question. You don't need a Claude plan."
@@ -237,16 +243,13 @@ msgstr ""
 msgid "Codex isn't at the file you chose. Open Settings in the ghost's menu, then choose its file again or pick Find automatically."
 msgstr ""
 
-msgid "Codex isn't installed. Click the ghost and choose Install Codex… from its menu. Then sign in once with codex login in a terminal, and ask again."
-msgstr ""
-
-msgid "Codex isn't signed in. Open a terminal, run codex login, and sign in. Then ask again."
+msgid "Codex isn't installed. Press Install Codex… below. Then sign in once with codex login in a terminal, and ask again."
 msgstr ""
 
 msgid "Codex reports a billing problem with your account. Check it at chatgpt.com."
 msgstr ""
 
-msgid "Codex sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log to see what it said."
+msgid "Codex sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in the ghost's menu to see what it said."
 msgstr ""
 
 msgid "Copilot (GitHub Copilot plan)"
@@ -261,16 +264,13 @@ msgstr ""
 msgid "Copilot isn't at the file you chose. Open Settings in the ghost's menu, then choose its file again or pick Find automatically."
 msgstr ""
 
-msgid "Copilot isn't installed. Click the ghost and choose Install Copilot… from its menu. Then sign in once with copilot login in a terminal, and ask again."
-msgstr ""
-
-msgid "Copilot isn't signed in. Open a terminal, run copilot login, and sign in. Then ask again."
+msgid "Copilot isn't installed. Press Install Copilot… below. Then sign in once with copilot login in a terminal, and ask again."
 msgstr ""
 
 msgid "Copilot reports a billing problem with your account. Check it at github.com/settings/copilot."
 msgstr ""
 
-msgid "Copilot sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log to see what it said."
+msgid "Copilot sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in the ghost's menu to see what it said."
 msgstr ""
 
 msgid "Copy"
@@ -279,10 +279,10 @@ msgstr ""
 msgid "Copy debug info…"
 msgstr ""
 
-msgid "Couldn't prepare Godot's built-in help. The ghost still answers, but it can't check its answers against it. Show log has why."
+msgid "Couldn't prepare Godot's built-in help. The ghost still answers, but it can't check its answers against it. Show log in the ghost's menu has why."
 msgstr ""
 
-msgid "Couldn't save the key in this computer's keychain. Show log has the details."
+msgid "Couldn't save the key in this computer's keychain. Show log in the ghost's menu has the details."
 msgstr ""
 
 msgid "Counting my ribs…"
@@ -612,7 +612,7 @@ msgstr ""
 msgid "Show log"
 msgstr ""
 
-msgid "Show log has the details."
+msgid "Show log in the ghost's menu has the details."
 msgstr ""
 
 msgid "Show me"
@@ -627,7 +627,7 @@ msgstr ""
 msgid "Signed in to %s"
 msgstr ""
 
-msgid "Signing in to %s didn't finish. Show log has what it said."
+msgid "Signing in to %s didn't finish. Show log in the ghost's menu has what it said."
 msgstr ""
 
 msgid "Signing in to %s didn't finish. Try Sign in… again."
@@ -724,6 +724,9 @@ msgid "This section:"
 msgstr ""
 
 msgid "This tab:"
+msgstr ""
+
+msgid "This uses one %s request."
 msgstr ""
 
 msgid "This week"

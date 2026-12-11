@@ -18,6 +18,15 @@ const LINES := {
 	"no_key": "No %s key saved",
 	"no_address": "No address saved",
 }
+const FIXES := {
+	"unpicked": ["Pick an AI tool…", PICK],
+	"missing": ["Install %s…", INSTALL],
+	"signed_out": ["Sign in to %s…", SIGN_IN],
+	"wont_start": ["Show log", SHOW_LOGS],
+	"not_there": ["Settings…", SETTINGS],
+	"no_key": ["Settings…", SETTINGS],
+	"no_address": ["Settings…", SETTINGS],
+}
 const NAMES_THE_SOURCE := ["ready", "no_key"]     # these lines name what answers (OpenRouter), not the tool that runs it
 const RECENT := 5
 const RECENT_CHARS := 50
@@ -31,15 +40,12 @@ static func fill(menu: PopupMenu, course_up: bool, claude: String, used := "", p
 	_line(menu, state(course_up, claude) + (Brain.JOIN + used if answering and used != "" else ""), STATE)
 	if answering and plan != "":
 		_line(menu, plan, PLAN)
+	var fix: int = -1 if course_up else fix_entry(claude)
+	if fix != -1:
+		menu.add_item(fix_label(claude), fix)
 	menu.add_separator()
 	if update_to != "":
 		menu.add_item(L.t("Update to version %s…") % update_to, UPDATE)
-	if not course_up and claude == "unpicked":
-		menu.add_item(L.t("Pick an AI tool…"), PICK)
-	if not course_up and claude == "missing":
-		menu.add_item(L.t("Install %s…") % Brain.tool_name(), INSTALL)
-	if not course_up and claude == "signed_out":
-		menu.add_item(L.t("Sign in to %s…") % Brain.tool_name(), SIGN_IN)
 	menu.add_item(L.t("Ask the ghost"), ASK)
 	var shortcuts := EditorInterface.get_editor_settings()
 	if shortcuts.has_shortcut(ASK_SHORTCUT):
@@ -58,8 +64,10 @@ static func fill(menu: PopupMenu, course_up: bool, claude: String, used := "", p
 		if show_past.is_valid() and not past.id_pressed.is_connected(show_past):
 			past.id_pressed.connect(show_past)
 		menu.add_submenu_node_item(L.t("Recent questions"), past)
-	menu.add_item(L.t("Settings…"), SETTINGS)
-	menu.add_item(L.t("Show log"), SHOW_LOGS)
+	if fix != SETTINGS:
+		menu.add_item(L.t("Settings…"), SETTINGS)
+	if fix != SHOW_LOGS:
+		menu.add_item(L.t("Show log"), SHOW_LOGS)
 	menu.add_item(L.t("Copy debug info…"), DEBUG_INFO)
 	menu.add_item(L.t("Getting started"), GETTING_STARTED)
 	menu.add_item(L.t("About Knochengeist"), ABOUT)
@@ -78,6 +86,17 @@ static func state(course_up: bool, claude: String, tool_name := "") -> String:
 	var named := tool_name if tool_name != "" else (Brain.shown_name() if claude in NAMES_THE_SOURCE else Brain.tool_name())
 	var line: String = L.t(LINES.get(claude, LINES["checking"]))
 	return L.t("Using the course page") if course_up else (line % named if line.contains("%s") else line)
+
+
+static func fix_label(claude: String) -> String:
+	if not FIXES.has(claude):
+		return ""
+	var label: String = L.t(FIXES[claude][0])
+	return label % Brain.tool_name() if label.contains("%s") else label
+
+
+static func fix_entry(claude: String) -> int:
+	return FIXES[claude][1] if FIXES.has(claude) else -1
 
 
 static func can_answer(course_up: bool, claude: String) -> bool:

@@ -91,18 +91,6 @@ msgstr "Escolha o arquivo do %s"
 msgid "Claude Code (Claude plan)"
 msgstr "Claude Code (plano Claude)"
 
-msgid "Claude Code sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log to see what it said."
-msgstr "O Claude Code mandou uma resposta que o Knochengeist ainda não consegue ler. Atualize o Knochengeist ou abra Mostrar log para ver o que ele disse."
-
-msgid "Claude Code didn't use your sign-in for this question, though it says you're signed in. This helper may need an update. Show log has the details."
-msgstr "O Claude Code não usou a sua conta nesta pergunta, mesmo dizendo que você está conectado. Este assistente pode precisar de uma atualização. Os detalhes estão em Mostrar log."
-
-msgid "Claude Code isn't installed. Click the ghost and choose Install Claude Code… from its menu. Then sign in once, and ask again."
-msgstr "O Claude Code não está instalado. Clique no fantasma e escolha Instalar Claude Code… no menu dele. Depois entre na sua conta uma vez e pergunte de novo."
-
-msgid "Claude Code isn't signed in. Open a terminal, run claude, and sign in. Then ask again."
-msgstr "O Claude Code não está conectado à sua conta. Abra um terminal, rode claude e entre na sua conta. Depois pergunte de novo."
-
 msgid "Claude Code not found"
 msgstr "Claude Code não encontrado"
 
@@ -130,17 +118,8 @@ msgstr "Fechar"
 msgid "Codex (ChatGPT plan)"
 msgstr "Codex (plano ChatGPT)"
 
-msgid "Codex sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log to see what it said."
-msgstr "O Codex mandou uma resposta que o Knochengeist ainda não consegue ler. Atualize o Knochengeist ou abra Mostrar log para ver o que ele disse."
-
 msgid "Codex chooses the model. You can't change it here."
 msgstr "O Codex escolhe o modelo. Não dá para mudar aqui."
-
-msgid "Codex isn't installed. Click the ghost and choose Install Codex… from its menu. Then sign in once with codex login in a terminal, and ask again."
-msgstr "O Codex não está instalado. Clique no fantasma e escolha Instalar Codex… no menu dele. Depois entre na sua conta uma vez com codex login num terminal e pergunte de novo."
-
-msgid "Codex isn't signed in. Open a terminal, run codex login, and sign in. Then ask again."
-msgstr "O Codex não está conectado à sua conta. Abra um terminal, rode codex login e entre na sua conta. Depois pergunte de novo."
 
 msgid "Codex reports a billing problem with your account. Check it at chatgpt.com."
 msgstr "O Codex avisa que há um problema de cobrança na sua conta. Confira em chatgpt.com."
@@ -148,17 +127,8 @@ msgstr "O Codex avisa que há um problema de cobrança na sua conta. Confira em 
 msgid "Copilot (GitHub Copilot plan)"
 msgstr "Copilot (plano GitHub Copilot)"
 
-msgid "Copilot sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log to see what it said."
-msgstr "O Copilot mandou uma resposta que o Knochengeist ainda não consegue ler. Atualize o Knochengeist ou abra Mostrar log para ver o que ele disse."
-
 msgid "Copilot chooses the model. You can't change it here."
 msgstr "O Copilot escolhe o modelo. Não dá para mudar aqui."
-
-msgid "Copilot isn't installed. Click the ghost and choose Install Copilot… from its menu. Then sign in once with copilot login in a terminal, and ask again."
-msgstr "O Copilot não está instalado. Clique no fantasma e escolha Instalar Copilot… no menu dele. Depois entre na sua conta uma vez com copilot login num terminal e pergunte de novo."
-
-msgid "Copilot isn't signed in. Open a terminal, run copilot login, and sign in. Then ask again."
-msgstr "O Copilot não está conectado à sua conta. Abra um terminal, rode copilot login e entre na sua conta. Depois pergunte de novo."
 
 msgid "Copilot reports a billing problem with your account. Check it at github.com/settings/copilot."
 msgstr "O Copilot avisa que há um problema de cobrança na sua conta. Confira em github.com/settings/copilot."
@@ -530,9 +500,6 @@ msgstr "Não"
 msgid "Send"
 msgstr "Enviar"
 
-msgid "Show log has the details."
-msgstr "Mostrar log tem os detalhes."
-
 msgid "Step %d of %d:"
 msgstr "Passo %d de %d:"
 
@@ -572,29 +539,17 @@ msgstr "Para que serve %s?"
 msgid "Yes"
 msgstr "Sim"
 
-msgid "%s didn't use your sign-in for this question, though it says you're signed in. Knochengeist may need an update. Show log has the details."
-msgstr "%s não usou a sua conta nesta pergunta, embora diga que você está conectado. O Knochengeist talvez precise de uma atualização. Mostrar log tem os detalhes."
-
 msgid "%s isn't at the file you chose"
 msgstr "%s não está no arquivo que você escolheu"
 
 msgid "%s isn't at the file you chose. Open Settings in the ghost's menu, then choose its file again or pick Find automatically."
 msgstr "%s não está no arquivo que você escolheu. Abra Configurações no menu do fantasma e escolha o arquivo de novo ou use Encontrar automaticamente."
 
-msgid "%s isn't installed. Click the ghost and choose Install %s… from its menu. Then sign in once, and ask again."
-msgstr "%s não está instalado. Clique no fantasma e escolha Instalar %s… no menu dele. Depois entre uma vez e pergunte de novo."
-
-msgid "%s isn't signed in. Click the ghost and choose Sign in to %s… from its menu. Then ask again."
-msgstr "%s não está conectado. Clique no fantasma e escolha Entrar no %s… no menu dele. Depois pergunte de novo."
-
 msgid "%s not found"
 msgstr "%s não encontrado"
 
 msgid "%s reports a billing problem with your account. Check your plan on its website."
 msgstr "%s informa um problema de cobrança na sua conta. Confira o seu plano no site dele."
-
-msgid "%s sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log to see what it said."
-msgstr "%s mandou uma resposta que o Knochengeist ainda não consegue ler. Atualize o Knochengeist ou abra Mostrar log para ver o que ele disse."
 
 msgid "%s wasn't run. Ask again to allow it."
 msgstr "O %s não foi executado. Pergunte de novo para permitir."
@@ -622,9 +577,6 @@ msgstr ". Baixando o manual do Godot %s…"
 
 msgid "Options"
 msgstr "Opções"
-
-msgid "Couldn't save the key in this computer's keychain. Show log has the details."
-msgstr "Não deu para guardar a chave no chaveiro deste computador. Mostrar log tem os detalhes."
 
 msgid "This Mac's keychain can't be reached, so the key wasn't saved."
 msgstr "Não foi possível acessar o chaveiro deste Mac, então a chave não foi guardada."
@@ -776,9 +728,6 @@ msgstr "Neste computador"
 msgid "Somewhere else"
 msgstr "Outro lugar"
 
-msgid "%s isn't answering at %s. Make sure it's running, then open Settings again."
-msgstr "%s não está respondendo em %s. Confira se ele está rodando e abra as Configurações de novo."
-
 msgid "Looking for models…"
 msgstr "Procurando modelos…"
 
@@ -815,9 +764,6 @@ msgstr "Continuar"
 msgid "I'm done"
 msgstr "Já deu"
 
-msgid "%s couldn't be installed. Show log has what its installer said."
-msgstr "Não foi possível instalar o %s. Mostrar log tem o que o instalador disse."
-
 msgid "%s is installed. Next, sign in."
 msgstr "O %s está instalado. Agora, entre na sua conta."
 
@@ -847,9 +793,6 @@ msgstr "Primeiro escolha a ferramenta de IA que responde a você. Pode ser uma q
 
 msgid "Pick…"
 msgstr "Escolher…"
-
-msgid "Signing in to %s didn't finish. Show log has what it said."
-msgstr "A entrada no %s não terminou. Mostrar log tem o que ele disse."
 
 msgid "Signing in to %s in a terminal window… %s"
 msgstr "Entrando no %s numa janela do terminal… %s"
@@ -893,9 +836,6 @@ msgstr "Pedindo a ajuda integrada ao Godot %s…"
 msgid "Claude Code, a program on this computer, carries the question. You don't need a Claude plan."
 msgstr "O Claude Code, um programa neste computador, leva a pergunta. Você não precisa de um plano do Claude."
 
-msgid "Couldn't prepare Godot's built-in help. The ghost still answers, but it can't check its answers against it. Show log has why."
-msgstr "Não deu para preparar a ajuda integrada do Godot. O fantasma ainda responde, mas não consegue conferir as respostas com ela. O motivo está em Mostrar log."
-
 msgid "Fable (best answers, most limit used)"
 msgstr "Fable (as melhores respostas, gasta o máximo de limite)"
 
@@ -931,3 +871,66 @@ msgstr "Este computador não tem um lugar seguro para guardar a chave, então el
 
 msgid "Follow-up question"
 msgstr "Pergunta de acompanhamento"
+
+msgid "%s isn't signed in. Press Sign in to %s… below, then ask again."
+msgstr "%s não está conectado. Clique em Entrar no %s… abaixo e pergunte de novo."
+
+msgid "%s isn't installed. Press Install %s… below. Then sign in once, and ask again."
+msgstr "%s não está instalado. Clique em Instalar %s… abaixo. Depois entre uma vez e pergunte de novo."
+
+msgid "Claude Code isn't installed. Press Install Claude Code… below. Then sign in once, and ask again."
+msgstr "O Claude Code não está instalado. Clique em Instalar Claude Code… abaixo. Depois entre na sua conta uma vez e pergunte de novo."
+
+msgid "Codex isn't installed. Press Install Codex… below. Then sign in once with codex login in a terminal, and ask again."
+msgstr "O Codex não está instalado. Clique em Instalar Codex… abaixo. Depois entre na sua conta uma vez com codex login num terminal e pergunte de novo."
+
+msgid "Copilot isn't installed. Press Install Copilot… below. Then sign in once with copilot login in a terminal, and ask again."
+msgstr "O Copilot não está instalado. Clique em Instalar Copilot… abaixo. Depois entre na sua conta uma vez com copilot login num terminal e pergunte de novo."
+
+msgid "%s didn't use your sign-in for this question, though it says you're signed in. Knochengeist may need an update. Show log in the ghost's menu has the details."
+msgstr "%s não usou a sua conta nesta pergunta, embora diga que você está conectado. O Knochengeist talvez precise de uma atualização. Mostrar log, no menu do fantasma, tem os detalhes."
+
+msgid "%s sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in the ghost's menu to see what it said."
+msgstr "%s enviou uma resposta que o Knochengeist ainda não sabe ler. Atualize o Knochengeist, ou abra Mostrar log no menu do fantasma para ver o que ele disse."
+
+msgid "Claude Code didn't use your sign-in for this question, though it says you're signed in. This helper may need an update. Show log in the ghost's menu has the details."
+msgstr "O Claude Code não usou a sua conta nesta pergunta, mesmo dizendo que você está conectado. Este assistente pode precisar de uma atualização. Os detalhes estão em Mostrar log, no menu do fantasma."
+
+msgid "Claude Code sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in the ghost's menu to see what it said."
+msgstr "O Claude Code enviou uma resposta que o Knochengeist ainda não sabe ler. Atualize o Knochengeist, ou abra Mostrar log no menu do fantasma para ver o que ele disse."
+
+msgid "Codex sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in the ghost's menu to see what it said."
+msgstr "O Codex enviou uma resposta que o Knochengeist ainda não sabe ler. Atualize o Knochengeist, ou abra Mostrar log no menu do fantasma para ver o que ele disse."
+
+msgid "Copilot sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in the ghost's menu to see what it said."
+msgstr "O Copilot enviou uma resposta que o Knochengeist ainda não sabe ler. Atualize o Knochengeist, ou abra Mostrar log no menu do fantasma para ver o que ele disse."
+
+msgid "Couldn't prepare Godot's built-in help. The ghost still answers, but it can't check its answers against it. Show log in the ghost's menu has why."
+msgstr "Não deu para preparar a ajuda integrada do Godot. O fantasma ainda responde, mas não consegue conferir as respostas com ela. O motivo está em Mostrar log, no menu do fantasma."
+
+msgid "Couldn't save the key in this computer's keychain. Show log in the ghost's menu has the details."
+msgstr "Não deu para guardar a chave no chaveiro deste computador. Mostrar log, no menu do fantasma, tem os detalhes."
+
+msgid "%s couldn't be installed. Show log in the ghost's menu has what its installer said."
+msgstr "Não foi possível instalar o %s. Mostrar log, no menu do fantasma, tem o que o instalador disse."
+
+msgid "Signing in to %s didn't finish. Show log in the ghost's menu has what it said."
+msgstr "A entrada no %s não terminou. Mostrar log, no menu do fantasma, tem o que ele disse."
+
+msgid "Show log in the ghost's menu has the details."
+msgstr "Mostrar log, no menu do fantasma, tem os detalhes."
+
+msgid "%s isn't running. Start it, then press Try again."
+msgstr "O %s não está rodando. Abra-o e clique em Tentar de novo."
+
+msgid "%s won't start. Show log, here or in the ghost's menu, has what it said."
+msgstr "O %s não inicia. Mostrar log, aqui ou no menu do fantasma, tem o que ele disse."
+
+msgid "Check sign-in now"
+msgstr "Verificar a entrada agora"
+
+msgid "This uses one %s request."
+msgstr "Isto usa uma solicitação do %s."
+
+msgid "Checking your sign-in…"
+msgstr "Verificando a sua entrada…"

@@ -31,11 +31,10 @@ const MODELS := []                   # Free plans can only use Auto, so the help
 const REPORTS_RESETS := false
 const SIGN_IN_CAN_BE_SKIPPED := false
 const PROBLEMS := {
-	"missing": "Copilot isn't installed. Click the ghost and choose Install Copilot… from its menu. Then sign in once with copilot login in a terminal, and ask again.",
-	"signed_out": "Copilot isn't signed in. Open a terminal, run copilot login, and sign in. Then ask again.",
+	"missing": "Copilot isn't installed. Press Install Copilot… below. Then sign in once with copilot login in a terminal, and ask again.",
 	"limit": "You've used all of your Copilot plan for now. Wait a bit, then ask again.",
 	"not_there": "Copilot isn't at the file you chose. Open Settings in the ghost's menu, then choose its file again or pick Find automatically.",
-	"unknown": "Copilot sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log to see what it said.",
+	"unknown": "Copilot sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in the ghost's menu to see what it said.",
 	"billing": "Copilot reports a billing problem with your account. Check it at github.com/settings/copilot.",
 }
 const NO_TOOLS := ["--output-format", "json", "--available-tools=", "--deny-tool=shell,write,read,url,memory",

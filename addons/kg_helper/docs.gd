@@ -54,7 +54,7 @@ func status_line() -> String:
 		"building":
 			return L.t("Reading the built-in help from Godot %s…") % godot if reading > 0.0 else L.t("Asking Godot %s for its built-in help…") % godot
 		"failed":
-			return L.t("Couldn't prepare Godot's built-in help. The ghost still answers, but it can't check its answers against it. Show log has why.")
+			return L.t("Couldn't prepare Godot's built-in help. The ghost still answers, but it can't check its answers against it. Show log in the ghost's menu has why.")
 	return "Off"
 
 

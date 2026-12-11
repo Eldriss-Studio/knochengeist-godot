@@ -44,6 +44,10 @@ const Hidden := preload("hidden.gd")
 const System := preload("system.gd")
 const CHECK_UPDATES_AFTER_S := 5.0
 const SAVED_LACKING_S := 10.0
+const BADGE_RADIUS := 4.5
+const BADGE_INK := Color(0.1, 0.1, 0.1)
+const SIGN_IN_CHECK := "Reply with the single word OK."
+const NOT_CHECKED := "not_checked"
 # Where right-click offers "Ask the ghost about this". The Inspector's spot came in Godot 4.7, so on 4.6 it's left out.
 static func slots() -> Array:
 	var found := [EditorContextMenuPlugin.CONTEXT_SLOT_SCENE_TREE, EditorContextMenuPlugin.CONTEXT_SLOT_FILESYSTEM, EditorContextMenuPlugin.CONTEXT_SLOT_SCRIPT_EDITOR_CODE]
@@ -66,6 +70,7 @@ const CONTRACT := 1              # the version of the messages it speaks; the ap
 var url := ""
 var button: Button               # in the editor's top bar: the ghost, and whether the course page is connected
 var dot: Control
+var badge: Control
 var menu: PopupMenu
 var tools_menu: PopupMenu
 var course_shown := false
@@ -133,6 +138,7 @@ var ask_box: Control             # Stuck?, asked from here
 var ask_stream: RefCounted
 var brain: RefCounted
 var brain_for := ""
+var check_asker: Settings
 var tags: RefCounted
 var answer_said := ""
 var answer_text := ""
@@ -230,7 +236,7 @@ func _enter_tree() -> void:
 	ask_box.asked.connect(_ask)
 	ask_box.show_me.connect(_show_me)
 	ask_box.closed.connect(ask_stream.stop)          # he closed the card: the rest of the answer isn't wanted
-	ask_box.closed.connect(brain.stop)
+	ask_box.closed.connect(_stop_answering)
 	ask_box.closed.connect(func(): thread.clear())
 	ask_box.rated.connect(func(helped: bool, note: String): answers.rated(answer_record, helped, note))
 	ask_box.closed.connect(func(): asking_about = "")
@@ -241,7 +247,7 @@ func _enter_tree() -> void:
 		ask_box.close())
 	ask_box.closed.connect(walk.done_at_pause)
 	ask_box.stopped.connect(ask_stream.stop)
-	ask_box.stopped.connect(brain.stop)
+	ask_box.stopped.connect(_stop_answering)
 	ask_box.offered.connect(_offered)
 	ask_box.stopped.connect(_stopped)
 	EditorInterface.get_base_control().add_child(ask_box)
@@ -343,6 +349,13 @@ func _make_button() -> void:
 	dot.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dot.draw.connect(func(): dot.draw_circle(Vector2(dot.size.x - 5 * scale, 5 * scale), 3 * scale, button.get_theme_color("accent_color", "Editor")))
 	button.add_child(dot)
+	badge = Control.new()
+	badge.name = "Badge"
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.set_anchors_preset(Control.PRESET_FULL_RECT)
+	badge.visible = false
+	badge.draw.connect(_draw_badge)
+	button.add_child(badge)
 	menu = PopupMenu.new()
 	menu.id_pressed.connect(_chose)
 	menu.about_to_popup.connect(_hello_leaves)
@@ -366,7 +379,9 @@ func _show_up(up: bool) -> void:
 		ask_box.close()                  # the course page answers: there's nothing to pick
 	dot.visible = up
 	var can := Menu.can_answer(up, claude_state)
-	button.modulate = Color(1, 1, 1, 1.0 if can else 0.5)
+	badge.visible = not can
+	if can and ask_box and ask_box.visible and Menu.FIXES.has(ask_box.offering) and not ask_box.ask_button.visible:
+		ask_box.close()                  # fixed while the card that only offered the fix was up
 	var state := Menu.state(up, claude_state)
 	button.tooltip_text = L.t("Knochengeist: %s.") % state + " " + (L.t("%s to ask.") % Menu.ask_keys() if can else L.t("Click to see what's wrong."))
 	if ring and brain and not up:
@@ -380,6 +395,16 @@ func _show_up(up: bool) -> void:
 	var plan: String = brain.menu_line(not nearly_out) if brain else ""
 	for filled in [menu, tools_menu]:
 		Menu.fill(filled, up, claude_state, used, plan, newer, recent, _show_past, not last_error.is_empty())
+
+
+func _draw_badge() -> void:
+	var scale := EditorInterface.get_editor_scale()
+	var centre := Vector2(badge.size.x - BADGE_RADIUS * scale, badge.size.y - BADGE_RADIUS * scale)
+	badge.draw_circle(centre, BADGE_RADIUS * scale, button.get_theme_color("warning_color", "Editor"))
+	var font := button.get_theme_font("bold", "EditorFonts")
+	var font_size := int(BADGE_RADIUS * 1.6 * scale)
+	var mark_size := font.get_string_size("!", HORIZONTAL_ALIGNMENT_CENTER, -1, font_size)
+	badge.draw_string(font, centre + Vector2(-mark_size.x / 2.0, font.get_ascent(font_size) / 2.0 - font.get_descent(font_size) / 2.0), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, BADGE_INK)
 
 
 func _claude_checked(state: String, _path: String) -> void:
@@ -436,6 +461,7 @@ func _open_settings() -> void:
 	var settings := Settings.new(brain, tool_state, docs)
 	settings.sign_in.connect(_sign_in)
 	settings.install.connect(_install)
+	settings.check_sign_in.connect(_check_sign_in.bind(settings))
 	settings.confirmed.connect(brain.check)
 	settings.saved_lacking.connect(func(why: String): _note(why, SAVED_LACKING_S))
 	EditorInterface.popup_dialog_centered(_closes_itself(settings))
@@ -445,6 +471,9 @@ func _open_settings() -> void:
 ## What the button on an offer does: pick an AI tool, sign in, or show what went wrong.
 func _offered(what: String) -> void:
 	ask_box.close()
+	if Menu.FIXES.has(what):
+		_chose(Menu.fix_entry(what))
+		return
 	match what:
 		"pick":
 			_open_settings()
@@ -462,6 +491,8 @@ func _say_what_next(state: String) -> void:
 	elif state == "signed_out":
 		ask_box.offer(L.t("%s is installed. Next, sign in.") % Brain.tool_name(), L.t("Sign in…"), "sign_in")
 		_place_card()
+	elif Menu.FIXES.has(claude_state):
+		_offer_fix()
 	else:
 		_note(Brain.problem_text(state), 10.0)
 
@@ -472,6 +503,35 @@ func _offer_pick() -> void:
 	_place_card()
 	if app and app.refused_for > 0.0:
 		ask_box.aside(_refused_text())      # this card took the place of the note that said it
+
+
+## Settings' "Check sign-in now": one short question with nothing of his in it.
+func _check_sign_in(asker: Settings) -> void:
+	if brain_for != "":                 # a question is being answered: the check would stop it
+		asker.sign_in_checked(NOT_CHECKED)
+		return
+	check_asker = asker
+	brain_for = "check"
+	_run_claude(SIGN_IN_CHECK, SIGN_IN_CHECK)
+
+
+func _stop_answering() -> void:
+	if brain_for != "check":            # Settings' sign-in check isn't the card's to stop
+		brain.stop()
+
+
+func _sign_in_checked(problem: String) -> void:
+	if is_instance_valid(check_asker):
+		check_asker.sign_in_checked(problem)
+	check_asker = null
+
+
+func _offer_fix() -> void:
+	if claude_state == "unpicked":
+		_offer_pick()
+		return
+	ask_box.offer(Brain.problem_text(claude_state), Menu.fix_label(claude_state), claude_state)
+	_place_card()
 
 
 ## Signs in to this tool, or the one in use, in his own setup: Claude Code signs in when it's run,
@@ -579,7 +639,7 @@ func _terminal_ended(said: String) -> void:
 		note.queue_free()
 	Brain.log_line("%s %s %s. Its last lines: %s" % [tool.NAME, "installer" if what == "install" else "sign-in", "finished" if ok else "failed", " / ".join(lines.slice(1)).strip_edges()])
 	if not ok and lines.size() > 1:
-		ask_box.offer((L.t("%s couldn't be installed. Show log has what its installer said.") if what == "install" else L.t("Signing in to %s didn't finish. Show log has what it said.")) % tool.NAME, L.t("Show log"), "show_log")
+		ask_box.offer((L.t("%s couldn't be installed. Show log in the ghost's menu has what its installer said.") if what == "install" else L.t("Signing in to %s didn't finish. Show log in the ghost's menu has what it said.")) % tool.NAME, L.t("Show log"), "show_log")
 		_place_card()
 		return
 	if not ok:                           # Windows keeps no lines of what it said
@@ -639,6 +699,8 @@ static func _on_path(app: String) -> String:
 
 
 func _run_claude(system: String, prompt: String, working_note := "") -> void:
+	if brain_for != "check" and is_instance_valid(check_asker):     # this run replaces a sign-in check still going
+		_sign_in_checked(NOT_CHECKED)
 	var claude := Brain.find_claude()
 	var settings := EditorInterface.get_editor_settings()
 	if not Brain.picked() or not FileAccess.file_exists(claude) or settings.get_project_metadata("knochengeist", "claude_allowed", "") == Brain.consent_key():
@@ -659,17 +721,20 @@ func _run_claude(system: String, prompt: String, working_note := "") -> void:
 	window.min_size = Vector2i(460, 0) * EditorInterface.get_editor_scale()
 	window.confirmed.connect(func():
 		settings.set_project_metadata("knochengeist", "claude_allowed", Brain.consent_key())
-		var still_wanted := ask_box.visible if asked_for == "ask" else walk_ask != 0
+		var still_wanted := ask_box.visible if asked_for == "ask" else (walk_ask != 0 or asked_for == "check")
 		if still_wanted:
 			if card_waits:
 				ask_box.thinking()
-			elif asked_for != "ask":
+			elif asked_for != "ask" and asked_for != "check":
 				_note(working_note, 60.0, true)
 			brain.ask(system, prompt))
 	window.canceled.connect(func():
 		if asked_for == "ask":
 			if ask_box.visible:
 				ask_box.failed(L.t(NOT_ALLOWED) % Brain.tool_name())
+		elif asked_for == "check":
+			brain_for = ""
+			_sign_in_checked(NOT_CHECKED)
 		else:
 			walk_ask = 0
 			_note(L.t(NOT_ALLOWED) % Brain.tool_name(), 6.0))
@@ -821,7 +886,7 @@ func _updated(version: String) -> void:
 func _update_failed(why: String) -> void:
 	var window := AcceptDialog.new()
 	window.title = L.t("Knochengeist didn't update")
-	window.dialog_text = why + " " + L.t("Show log has the details.")
+	window.dialog_text = why + " " + L.t("Show log in the ghost's menu has the details.")
 	EditorInterface.popup_dialog_centered(_closes_itself(window))
 
 
@@ -1082,8 +1147,8 @@ func _input(event: InputEvent) -> void:
 
 ## Opens the card for a question. False when it asks him to pick an AI tool first instead.
 func _open_ask() -> bool:
-	if not course_shown and claude_state == "unpicked":
-		_offer_pick()
+	if not Menu.can_answer(course_shown, claude_state) and not brain.checking_now():
+		_offer_fix()
 		return false
 	_hello_not_needed()
 	walk.done_at_pause()            # a new question at a long walk's pause ends that walk
@@ -1248,7 +1313,8 @@ func _answer_came(ok: bool, code: int) -> void:
 		app.refuse()
 	if code != 200 or reply.has("code"):
 		var problem: String = str(reply.get("code", ""))
-		ask_box.failed(Brain.problem_text(problem) if problem in ["signed_out", "missing"] else str(reply.get("message", L.t("That didn't work. Try again."))))
+		var fixable := problem in ["signed_out", "missing"]
+		ask_box.failed(Brain.problem_text(problem) if fixable else str(reply.get("message", L.t("That didn't work. Try again."))), Menu.fix_label(problem) if fixable else "", problem)
 		return
 	_answered(reply)
 
@@ -1295,6 +1361,9 @@ func _brain_piece(piece: String) -> void:
 func _brain_done(whole: String, problem: String) -> void:
 	var asked_for := brain_for
 	brain_for = ""
+	if asked_for == "check":
+		_sign_in_checked(problem)
+		return
 	if asked_for == "next":
 		if walk_ask != ALONE:
 			return
@@ -1314,7 +1383,7 @@ func _brain_done(whole: String, problem: String) -> void:
 		_offer_pick()
 		return
 	if problem != "":
-		ask_box.failed(brain.problem_message(problem))
+		ask_box.failed(brain.problem_message(problem), Menu.fix_label(problem), problem)
 		return
 	_show_up(course_shown)               # the ring and tooltip follow this run's limit
 	var heads_up: String = brain.warning()

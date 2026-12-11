@@ -62,7 +62,7 @@ const PROBLEMS := {
 	"not_running": "Nothing answered from %s. Start it, then ask again.",
 }
 const LOCAL_MEMORY := "A good model needs about 16 to 24 GB of graphics memory. With less, a small model answers worse and a big one answers very slowly."
-const NOT_RUNNING := "%s isn't answering at %s. Make sure it's running, then open Settings again."
+const NOT_ANSWERING := "%s isn't running. Start it, then press Try again."
 const LOOKING := "Looking for models…"
 
 

@@ -2,6 +2,10 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 79
+
+- **The ghost shows when the AI tool can't answer.** When the AI tool can't answer, the ghost now shows a small amber "!" mark, and asking opens a card with one button that fixes the problem instead of the ask box. Settings can now recheck a local app with "Try again" and check your Copilot sign-in with "Check sign-in now". Once you sign in and come back to Godot, the mark goes away and the card closes by itself.
+
 ## Version 78
 
 - **Settings keeps one size.** The window has the same width whichever AI you pick, and it no longer leaves an empty band above Cancel and Save. A long location of the AI tool shows its file name, and the sign-in line wraps. With the keyboard, Settings opens on the AI list, and Tab ends on Cancel, then Save. The box under an answer is now named "Follow-up question" for screen readers.

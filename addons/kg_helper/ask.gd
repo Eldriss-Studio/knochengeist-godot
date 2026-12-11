@@ -415,12 +415,19 @@ func _hide_rating() -> void:
 
 
 ## The question stays in the field, so Ask again sends it as it was.
-func failed(why: String) -> void:
+## `fix_label` adds the one button that fixes what stopped it (sign in, install); `fix` is what `offered` then says.
+func failed(why: String, fix_label := "", fix := "") -> void:
 	_show(why, false, false)
 	ask_button.text = L.t("Ask again")
 	ask_button.accessibility_name = ask_button.text
 	_keep_keyboard()
 	ask_button.visible = field.text.strip_edges() != ""
+	if fix_label != "":
+		offering = fix
+		offer_button.text = fix_label
+		offer_button.accessibility_name = fix_label
+		offer_button.visible = true
+		_fit()
 
 
 func close() -> void:
@@ -497,6 +504,7 @@ func _show(text: String, asking: bool, can_show: bool, keeps_aside := false) -> 
 	stop_button.visible = false
 	more_button.visible = false
 	offer_button.visible = false
+	offering = ""
 	close_button.text = L.t("Close")
 	close_button.accessibility_name = close_button.text
 	close_button.visible = true

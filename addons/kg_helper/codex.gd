@@ -30,11 +30,10 @@ const CHECKS_SIGN_IN := true
 const SIGNED_OUT_SAYS := []          # it says so in its events, which read() handles
 const SIGN_IN_CAN_BE_SKIPPED := false
 const PROBLEMS := {
-	"missing": "Codex isn't installed. Click the ghost and choose Install Codex… from its menu. Then sign in once with codex login in a terminal, and ask again.",
-	"signed_out": "Codex isn't signed in. Open a terminal, run codex login, and sign in. Then ask again.",
+	"missing": "Codex isn't installed. Press Install Codex… below. Then sign in once with codex login in a terminal, and ask again.",
 	"limit": "You've reached your ChatGPT plan's usage limit for Codex. Try again later.",
 	"not_there": "Codex isn't at the file you chose. Open Settings in the ghost's menu, then choose its file again or pick Find automatically.",
-	"unknown": "Codex sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log to see what it said.",
+	"unknown": "Codex sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in the ghost's menu to see what it said.",
 	"billing": "Codex reports a billing problem with your account. Check it at chatgpt.com.",
 }
 

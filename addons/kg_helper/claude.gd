@@ -33,12 +33,11 @@ const SIGNED_OUT_SAYS := []          # it says so in its events, which read() ha
 const SIGN_IN_CAN_BE_SKIPPED := true    # it can answer with an API key though its sign-in says otherwise
 const SIGNED_OUT_EXIT := 1
 const PROBLEMS := {
-	"missing": "Claude Code isn't installed. Click the ghost and choose Install Claude Code… from its menu. Then sign in once, and ask again.",
-	"signed_out": "Claude Code isn't signed in. Open a terminal, run claude, and sign in. Then ask again.",
+	"missing": "Claude Code isn't installed. Press Install Claude Code… below. Then sign in once, and ask again.",
 	"limit": "You've reached your Claude plan's limit. Try again later.",
 	"not_there": "Claude Code isn't at the file you chose. Open Settings in the ghost's menu, then choose its file again or pick Find automatically.",
-	"login_skipped": "Claude Code didn't use your sign-in for this question, though it says you're signed in. This helper may need an update. Show log has the details.",
-	"unknown": "Claude Code sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log to see what it said.",
+	"login_skipped": "Claude Code didn't use your sign-in for this question, though it says you're signed in. This helper may need an update. Show log in the ghost's menu has the details.",
+	"unknown": "Claude Code sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in the ghost's menu to see what it said.",
 	"billing": "Claude Code reports a billing problem with your account. Check it at claude.ai.",
 }
 

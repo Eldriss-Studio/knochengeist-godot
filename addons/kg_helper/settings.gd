@@ -15,6 +15,9 @@ const TALLEST_SHARE := 0.7         # of the editor's height: past that the setti
 const QUIET := Color(1, 1, 1, 0.7)
 const CANDLE := Color("e3b44a")
 const UNCHECKED_SIGN_IN := "%s is installed. Your first question checks that you're signed in."
+const CHECK_SIGN_IN := "Check sign-in now"
+const CHECK_COSTS := "This uses one %s request."
+const CHECKING_SIGN_IN := "Checking your sign-in…"
 const SOURCE_READY := "%s is installed. Questions go to %s."
 const SOURCE_LACKS := {"no_key": "Add your %s key to finish", "no_address": "Add the address to finish"}
 const SAVED_LACKING := {"no_key": "No %s key saved. Questions won't be answered until you add it.", "no_address": "No address saved. Questions won't be answered until you add it."}
@@ -52,6 +55,8 @@ var automatic: Button
 var model_list: OptionButton
 var tool_list: OptionButton
 var picked: GDScript               # the tool chosen in the list, saved or not
+var source_answers := ""           # a model on this computer: "" while its app is asked for its models, then "yes" or "no"
+var sign_in_check := ""            # a tool that can't check its sign-in for free: "", "running" or "ok"
 var brain_ref                      # the brain, for whether the tool in use is ready
 var tool_state := ""               # the tool in use's check: ready, signed_out, checking…
 var preview: RefCounted            # a check of a picked tool that isn't the one in use
@@ -89,6 +94,7 @@ var content: VBoxContainer
 var s := 1.0
 signal sign_in(tool: GDScript)
 signal install(tool: GDScript)
+signal check_sign_in
 signal saved_lacking(why: String)     # saved while its source still lacks a key or an address
 
 
@@ -286,9 +292,22 @@ func _show_status() -> void:
 	text = text % tool_name if text != "" else Menu.state(false, state, tool_name)
 	if _other_source() and state in SOURCE_NEEDS_NO_SIGN_IN:
 		var gap := _source_gap()
+		var app_asked := gap == "" and Sources.is_local(picked_source) and Sources.models_url(picked_source) != ""
 		state = "ready" if gap == "" else gap
 		text = L.t(SOURCE_READY) % [tool_name, Sources.name(picked_source)] if gap == "" else _lacking(SOURCE_LACKS, gap)
+		if app_asked and source_answers == "":
+			state = "checking"
+			text = L.t(STATUS_WORDS["checking"]) % Sources.name(picked_source)
+		elif app_asked and source_answers == "no":
+			state = "not_running"
+			text = L.t(Sources.NOT_ANSWERING) % Sources.name(picked_source)
 		lines = PackedStringArray()
+	var can_check_sign_in: bool = in_use and state == "ready" and not picked.CHECKS_SIGN_IN and not _other_source()
+	if can_check_sign_in and sign_in_check == "ok":
+		text = L.t(STATUS_WORDS["ready"]) % tool_name
+	elif can_check_sign_in and sign_in_check == "running":
+		state = "checking"
+		text = L.t(CHECKING_SIGN_IN)
 	var row := HBoxContainer.new()
 	if state != "checking":
 		var icon := TextureRect.new()          # made only when shown: a node never added to the tree is never freed
@@ -312,9 +331,23 @@ func _show_status() -> void:
 		_named(button)
 		button.pressed.connect(func(): sign_in.emit(picked))
 		row.add_child(button)
+	if state == "not_running":
+		var again := Button.new()
+		again.text = L.t("Try again")
+		_named(again)
+		again.pressed.connect(func(): _ask_for_models(Sources.models_url(picked_source)))
+		row.add_child(again)
+	if can_check_sign_in and sign_in_check == "":
+		var check := Button.new()
+		check.text = L.t(CHECK_SIGN_IN)
+		_named(check)
+		check.pressed.connect(_check_sign_in)
+		row.add_child(check)
 	if state == "ready" and not lines.is_empty():
 		status_box.add_child(_label(lines[0]))      # the plan it runs on
 	status_box.add_child(row)
+	if can_check_sign_in and sign_in_check == "":
+		status_box.add_child(_quiet(L.t(CHECK_COSTS) % tool_name))
 	if state != "ready":
 		return
 	var usage: String = "" if _other_source() else source.usage_line()
@@ -388,6 +421,8 @@ func _ask_for_models(url: String) -> void:
 		model_fetch.request_completed.connect(_models_came)
 	model_note.text = L.t(Sources.LOOKING)
 	model_note.visible = true
+	source_answers = ""
+	_show_status()
 	if model_fetch.request(url) != OK:
 		_models_came(HTTPRequest.RESULT_CANT_CONNECT, 0, PackedStringArray(), PackedByteArray())
 
@@ -396,10 +431,10 @@ func _models_came(result: int, code: int, _headers: PackedStringArray, body: Pac
 	if not _other_source():
 		return
 	model_note.visible = false
-	if result != HTTPRequest.RESULT_SUCCESS or code != HTTPClient.RESPONSE_OK:
-		if Sources.is_local(picked_source):
-			model_note.text = L.t(Sources.NOT_RUNNING) % [Sources.name(picked_source), Sources.address(picked_source)]
-			model_note.visible = true
+	var answered := result == HTTPRequest.RESULT_SUCCESS and code == HTTPClient.RESPONSE_OK
+	source_answers = "yes" if answered else "no"
+	_show_status()
+	if not answered:
 		return
 	var kept_model: String = model_choices[model_list.selected] if model_list.selected >= 0 else ""
 	model_shown = Sources.read_model_names(picked_source, body.get_string_from_utf8())
@@ -570,6 +605,19 @@ func _show_path() -> void:
 
 func _fits(text: String) -> bool:
 	return where.size.x <= 0 or where.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, where.get_theme_font_size("font_size")).x <= where.size.x
+
+
+# Asks the tool in use one short question, the only way it can say whether he is signed in.
+func _check_sign_in() -> void:
+	sign_in_check = "running"
+	_show_status()
+	check_sign_in.emit()
+
+
+## What the check found: "" when he is signed in. Anything else puts the button back.
+func sign_in_checked(problem: String) -> void:
+	sign_in_check = "ok" if problem == "" else ""
+	_show_status()
 
 
 # Says which copy of the picked tool is used and how it was picked, so nothing is an empty box to guess about.

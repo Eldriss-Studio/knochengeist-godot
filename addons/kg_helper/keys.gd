@@ -40,7 +40,7 @@ static func available() -> bool:
 ## Saves the key under this name. Returns "" when it's saved, or what's wrong, in plain words.
 static func save(name: String, key: String) -> String:
 	if RegEx.create_from_string(NAME_SHAPE).search(name) == null:
-		return L.t("Couldn't save the key in this computer's keychain. Show log has the details.")
+		return L.t("Couldn't save the key in this computer's keychain. Show log in the ghost's menu has the details.")
 	if not available():
 		return _missing()
 	match OS.get_name():
@@ -53,7 +53,7 @@ static func save(name: String, key: String) -> String:
 				return _sh(LINUX_SAVE))
 	if read(name) != key:
 		Brain.log_line("Couldn't save the %s key in the system keychain (%s)." % [name, OS.get_name()])
-		return L.t("Couldn't save the key in this computer's keychain. Show log has the details.")
+		return L.t("Couldn't save the key in this computer's keychain. Show log in the ghost's menu has the details.")
 	Brain.log_line("Saved the %s key in the system keychain." % name)
 	return ""
 
