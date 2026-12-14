@@ -6,13 +6,13 @@ msgstr ""
 msgid "%s answers. Claude Code, a program on this computer, carries the question. You don't need a Claude plan."
 msgstr ""
 
-msgid "%s couldn't be installed. Show log in the ghost's menu has what its installer said."
+msgid "%s couldn't be installed. Show log in Cartridge's menu has what its installer said."
 msgstr ""
 
 msgid "%s couldn't be installed. Try Install… again, or install it from %s."
 msgstr ""
 
-msgid "%s didn't use your sign-in for this question, though it says you're signed in. Knochengeist may need an update. Show log in the ghost's menu has the details."
+msgid "%s didn't use your sign-in for this question, though it says you're signed in. Knochengeist may need an update. Show log in Cartridge's menu has the details."
 msgstr ""
 
 msgid "%s doesn't know the model set in Settings. Check its name, then save it again."
@@ -42,7 +42,7 @@ msgstr ""
 msgid "%s isn't at the file you chose"
 msgstr ""
 
-msgid "%s isn't at the file you chose. Open Settings in the ghost's menu, then choose its file again or pick Find automatically."
+msgid "%s isn't at the file you chose. Open Settings in Cartridge's menu, then choose its file again or pick Find automatically."
 msgstr ""
 
 msgid "%s isn't installed. Press Install %s… below. Then sign in once, and ask again."
@@ -66,7 +66,7 @@ msgstr ""
 msgid "%s reports a billing problem with your account. Check your plan on its website."
 msgstr ""
 
-msgid "%s sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in the ghost's menu to see what it said."
+msgid "%s sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in Cartridge's menu to see what it said."
 msgstr ""
 
 msgid "%s to ask."
@@ -81,7 +81,7 @@ msgstr ""
 msgid "%s won't start"
 msgstr ""
 
-msgid "%s won't start. Show log, here or in the ghost's menu, has what it said."
+msgid "%s won't start. Show log, here or in Cartridge's menu, has what it said."
 msgstr ""
 
 msgid "%s: %d%% used"
@@ -111,7 +111,7 @@ msgstr ""
 msgid "A key is saved in this computer's keychain. Paste a new one to replace it."
 msgstr ""
 
-msgid "AI"
+msgid "AI tool"
 msgstr ""
 
 msgid "API key"
@@ -159,22 +159,28 @@ msgstr ""
 msgid "Ask"
 msgstr ""
 
+msgid "Ask Cartridge"
+msgstr ""
+
+msgid "Ask Cartridge about this"
+msgstr ""
+
 msgid "Ask a follow-up…"
 msgstr ""
 
 msgid "Ask again"
 msgstr ""
 
-msgid "Ask the ghost"
-msgstr ""
-
-msgid "Ask the ghost about this"
-msgstr ""
-
 msgid "Asking Godot %s for its built-in help…"
 msgstr ""
 
 msgid "Cancel"
+msgstr ""
+
+msgid "Cartridge jumps to where it points instead of flying. It stays still while it thinks."
+msgstr ""
+
+msgid "Cartridge uses these Godot docs to check its answers. They're saved on this computer."
 msgstr ""
 
 msgid "ChatGPT plan"
@@ -207,19 +213,10 @@ msgstr ""
 msgid "Claude Code (Claude plan)"
 msgstr ""
 
-msgid "Claude Code didn't use your sign-in for this question, though it says you're signed in. This helper may need an update. Show log in the ghost's menu has the details."
-msgstr ""
-
-msgid "Claude Code isn't at the file you chose. Open Settings in the ghost's menu, then choose its file again or pick Find automatically."
-msgstr ""
-
 msgid "Claude Code isn't installed. Press Install Claude Code… below. Then sign in once, and ask again."
 msgstr ""
 
 msgid "Claude Code reports a billing problem with your account. Check it at claude.ai."
-msgstr ""
-
-msgid "Claude Code sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in the ghost's menu to see what it said."
 msgstr ""
 
 msgid "Claude Code, a program on this computer, carries the question. You don't need a Claude plan."
@@ -240,16 +237,10 @@ msgstr ""
 msgid "Codex chooses the model. You can't change it here."
 msgstr ""
 
-msgid "Codex isn't at the file you chose. Open Settings in the ghost's menu, then choose its file again or pick Find automatically."
-msgstr ""
-
 msgid "Codex isn't installed. Press Install Codex… below. Then sign in once with codex login in a terminal, and ask again."
 msgstr ""
 
 msgid "Codex reports a billing problem with your account. Check it at chatgpt.com."
-msgstr ""
-
-msgid "Codex sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in the ghost's menu to see what it said."
 msgstr ""
 
 msgid "Copilot (GitHub Copilot plan)"
@@ -261,16 +252,10 @@ msgstr ""
 msgid "Copilot decides how long it thinks."
 msgstr ""
 
-msgid "Copilot isn't at the file you chose. Open Settings in the ghost's menu, then choose its file again or pick Find automatically."
-msgstr ""
-
 msgid "Copilot isn't installed. Press Install Copilot… below. Then sign in once with copilot login in a terminal, and ask again."
 msgstr ""
 
 msgid "Copilot reports a billing problem with your account. Check it at github.com/settings/copilot."
-msgstr ""
-
-msgid "Copilot sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in the ghost's menu to see what it said."
 msgstr ""
 
 msgid "Copy"
@@ -279,10 +264,10 @@ msgstr ""
 msgid "Copy debug info…"
 msgstr ""
 
-msgid "Couldn't prepare Godot's built-in help. The ghost still answers, but it can't check its answers against it. Show log in the ghost's menu has why."
+msgid "Couldn't prepare Godot's built-in help. Cartridge still answers, but it can't check its answers against it. Show log in Cartridge's menu has why."
 msgstr ""
 
-msgid "Couldn't save the key in this computer's keychain. Show log in the ghost's menu has the details."
+msgid "Couldn't save the key in this computer's keychain. Show log in Cartridge's menu has the details."
 msgstr ""
 
 msgid "Counting my ribs…"
@@ -414,9 +399,6 @@ msgstr ""
 msgid "Knochengeist didn't update"
 msgstr ""
 
-msgid "Knochengeist helper, version %s.\nAsk anything about Godot with %s. Answers come from your %s, or from the course page when it's running."
-msgstr ""
-
 msgid "Knochengeist menu"
 msgstr ""
 
@@ -427,6 +409,9 @@ msgid "Knochengeist settings"
 msgstr ""
 
 msgid "Knochengeist updated"
+msgstr ""
+
+msgid "Knochengeist, version %s.\nAsk anything about Godot with %s. Answers come from your %s."
 msgstr ""
 
 msgid "Knochengeist: %s."
@@ -507,7 +492,7 @@ msgstr ""
 msgid "On this computer"
 msgstr ""
 
-msgid "Once a day, Knochengeist checks GitHub for a new version. If there is one, it shows in the ghost's menu. Nothing installs unless you choose it."
+msgid "Once a day, Knochengeist checks GitHub for a new version. If there is one, it shows in Cartridge's menu. Nothing installs unless you choose it."
 msgstr ""
 
 msgid "Online, with a key"
@@ -612,7 +597,7 @@ msgstr ""
 msgid "Show log"
 msgstr ""
 
-msgid "Show log in the ghost's menu has the details."
+msgid "Show log in Cartridge's menu has the details."
 msgstr ""
 
 msgid "Show me"
@@ -627,7 +612,7 @@ msgstr ""
 msgid "Signed in to %s"
 msgstr ""
 
-msgid "Signing in to %s didn't finish. Show log in the ghost's menu has what it said."
+msgid "Signing in to %s didn't finish. Show log in Cartridge's menu has what it said."
 msgstr ""
 
 msgid "Signing in to %s didn't finish. Try Sign in… again."
@@ -654,7 +639,7 @@ msgstr ""
 msgid "That didn't work. Is the course page still running?"
 msgstr ""
 
-msgid "That didn't work. Try again, or open Show log in the ghost's menu to see why."
+msgid "That didn't work. Try again, or open Show log in Cartridge's menu to see why."
 msgstr ""
 
 msgid "That didn't work. Try again."
@@ -678,12 +663,6 @@ msgstr ""
 msgid "The course page and Knochengeist are different versions. Choose Project > Reload Current Project."
 msgstr ""
 
-msgid "The ghost jumps to where it points instead of flying. It stays still while it thinks."
-msgstr ""
-
-msgid "The ghost uses these Godot docs to check its answers. They're saved on this computer."
-msgstr ""
-
 msgid "The update couldn't be installed, so nothing changed."
 msgstr ""
 
@@ -693,10 +672,10 @@ msgstr ""
 msgid "The update didn't download, so nothing changed. Try again later."
 msgstr ""
 
-msgid "There's no %s key saved yet. Open Settings in the ghost's menu and add your key."
+msgid "There's no %s key saved yet. Open Settings in Cartridge's menu and add your key."
 msgstr ""
 
-msgid "There's no address saved yet. Open Settings in the ghost's menu and type the address under Another address."
+msgid "There's no address saved yet. Open Settings in Cartridge's menu and type the address under Another address."
 msgstr ""
 
 msgid "There's no file at this location. Choose another file, or use Find automatically."
@@ -732,7 +711,7 @@ msgstr ""
 msgid "This week"
 msgstr ""
 
-msgid "To answer, Knochengeist runs the AI tool you picked in Settings, {tool}, on this computer.\n\n{goes_to} It sends:\n• your question\n• the open scene's file name and the selected node\n• the names of what's on your screen in Godot: buttons, nodes in the Scene dock, files and folders in lists, Inspector properties, hints in text boxes, the names of number boxes and sliders, and the labels beside boxes, the scripts and functions listed in the script editor, and the choices in a menu that is open\n• during a walk-through, what you clicked and typed in the boxes it pointed at\n• when Godot is showing a message box, such as an error: its text, so the AI tool can see when something did not work\n• when you ask about something you right-clicked: its name, or the code you selected\n• in a follow-up, your last few questions and answers in that conversation\n• when your question names something in Godot, its reference pages from your own Godot\n• when you ask about an error from your game: its text and the script lines around it\n\nIt never sends your password or sign-in, and it sends nothing else.\n\nSeparately, once a day it asks GitHub whether a newer helper is out (turn that off in Settings), and once per Godot version it downloads Godot's manual from GitHub."
+msgid "To answer, Knochengeist runs the AI tool you picked in Settings, {tool}, on this computer.\n\n{goes_to} It sends:\n• your question\n• the open scene's file name and the selected node\n• the names of what's on your screen in Godot: buttons, nodes in the Scene dock, files and folders in lists, Inspector properties, hints in text boxes, the names of number boxes and sliders, and the labels beside boxes, the scripts and functions listed in the script editor, and the choices in a menu that is open\n• during Show me, what you clicked and typed in the boxes it pointed at\n• when Godot is showing a message box, such as an error: its text, so the AI tool can see when something did not work\n• when you ask about something you right-clicked: its name, or the code you selected\n• in a follow-up, your last few questions and answers in that conversation\n• when your question names something in Godot, its reference pages from your own Godot\n• when you ask about an error from your game: its text and the script lines around it\n\nIt never sends your password or sign-in, and it sends nothing else.\n\nSeparately, once a day it asks GitHub whether a newer version of Knochengeist is out (turn that off in Settings), and once per Godot version it downloads Godot's manual from GitHub."
 msgstr ""
 
 msgid "Try again"
@@ -759,7 +738,7 @@ msgstr ""
 msgid "Version %s is installed. Reload the project to use it."
 msgstr ""
 
-msgid "Version %s is out. You have version %s.\n\nWhat's new:\n%s\n\nUpdating replaces the helper's folder, then asks you to reload the project."
+msgid "Version %s is out. You have version %s.\n\nWhat's new:\n%s\n\nUpdating replaces Knochengeist's folder, then asks you to reload the project."
 msgstr ""
 
 msgid "Waiting for your answer in the permission window."
@@ -805,6 +784,9 @@ msgid "With %d selected line."
 msgid_plural "With %d selected lines."
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "With the course page open, answers come from it."
+msgstr ""
 
 msgid "With the error and %s."
 msgstr ""
@@ -863,7 +845,7 @@ msgstr ""
 msgid "[b]I'm here.[/b] Press %s to ask me anything about Godot, and I'll show you where to click."
 msgstr ""
 
-msgid "[b]I'm here[/b], but there's a problem: %s. Click the ghost to fix it."
+msgid "[b]I'm here[/b], but there's a problem: %s. Click Cartridge to fix it."
 msgstr ""
 
 msgid "in %d days"

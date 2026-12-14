@@ -48,7 +48,7 @@ const BADGE_RADIUS := 4.5
 const BADGE_INK := Color(0.1, 0.1, 0.1)
 const SIGN_IN_CHECK := "Reply with the single word OK."
 const NOT_CHECKED := "not_checked"
-# Where right-click offers "Ask the ghost about this". The Inspector's spot came in Godot 4.7, so on 4.6 it's left out.
+# Where right-click offers "Ask Cartridge about this". The Inspector's spot came in Godot 4.7, so on 4.6 it's left out.
 static func slots() -> Array:
 	var found := [EditorContextMenuPlugin.CONTEXT_SLOT_SCENE_TREE, EditorContextMenuPlugin.CONTEXT_SLOT_FILESYSTEM, EditorContextMenuPlugin.CONTEXT_SLOT_SCRIPT_EDITOR_CODE]
 	var inspector := Context.inspector_slot()
@@ -643,7 +643,7 @@ func _terminal_ended(said: String) -> void:
 		note.queue_free()
 	Brain.log_line("%s %s %s. Its last lines: %s" % [tool.NAME, "installer" if what == "install" else "sign-in", "finished" if ok else "failed", " / ".join(lines.slice(1)).strip_edges()])
 	if not ok and lines.size() > 1:
-		ask_box.offer((L.t("%s couldn't be installed. Show log in the ghost's menu has what its installer said.") if what == "install" else L.t("Signing in to %s didn't finish. Show log in the ghost's menu has what it said.")) % tool.NAME, L.t("Show log"), "show_log")
+		ask_box.offer((L.t("%s couldn't be installed. Show log in Cartridge's menu has what its installer said.") if what == "install" else L.t("Signing in to %s didn't finish. Show log in Cartridge's menu has what it said.")) % tool.NAME, L.t("Show log"), "show_log")
 		_place_card()
 		return
 	if not ok:                           # Windows keeps no lines of what it said
@@ -833,7 +833,7 @@ func _open_about() -> void:
 	about.title = L.t("About Knochengeist")
 	var box := VBoxContainer.new()
 	var words := Label.new()
-	words.text = L.t("Knochengeist helper, version %s.\nAsk anything about Godot with %s. Answers come from your %s, or from the course page when it's running.") % [_version(), Menu.ask_keys(), Brain.tool_name()]
+	words.text = L.t("Knochengeist, version %s.\nAsk anything about Godot with %s. Answers come from your %s.") % [_version(), Menu.ask_keys(), Brain.tool_name()] + (" " + L.t("With the course page open, answers come from it.") if course_shown else "")
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.custom_minimum_size = Vector2(460, 0) * EditorInterface.get_editor_scale()
 	box.add_child(words)
@@ -870,7 +870,7 @@ func _open_update() -> void:
 	window.cancel_button_text = L.t("Not now")
 	var words := Label.new()
 	var notes := update_notes.replace("**", "").strip_edges()
-	words.text = L.t("Version %s is out. You have version %s.\n\nWhat's new:\n%s\n\nUpdating replaces the helper's folder, then asks you to reload the project.") % [update_to, _version(), notes if notes != "" else "See the release notes on GitHub."]
+	words.text = L.t("Version %s is out. You have version %s.\n\nWhat's new:\n%s\n\nUpdating replaces Knochengeist's folder, then asks you to reload the project.") % [update_to, _version(), notes if notes != "" else "See the release notes on GitHub."]
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.custom_minimum_size = Vector2(460, 0) * EditorInterface.get_editor_scale()
 	window.add_child(words)
@@ -892,7 +892,7 @@ func _updated(version: String) -> void:
 func _update_failed(why: String) -> void:
 	var window := AcceptDialog.new()
 	window.title = L.t("Knochengeist didn't update")
-	window.dialog_text = why + " " + L.t("Show log in the ghost's menu has the details.")
+	window.dialog_text = why + " " + L.t("Show log in Cartridge's menu has the details.")
 	EditorInterface.popup_dialog_centered(_closes_itself(window))
 
 
@@ -1003,7 +1003,7 @@ func _hello_text() -> String:
 	if Menu.can_answer(course_shown, claude_state):
 		return L.t("[b]I'm here.[/b] Press %s to ask me anything about Godot, and I'll show you where to click.") % Menu.ask_keys()
 	else:
-		return L.t("[b]I'm here[/b], but there's a problem: %s. Click the ghost to fix it.") % Menu.state(course_shown, claude_state).to_lower().replace(Brain.tool_name().to_lower(), Brain.tool_name()).replace(Brain.shown_name().to_lower(), Brain.shown_name())
+		return L.t("[b]I'm here[/b], but there's a problem: %s. Click Cartridge to fix it.") % Menu.state(course_shown, claude_state).to_lower().replace(Brain.tool_name().to_lower(), Brain.tool_name()).replace(Brain.shown_name().to_lower(), Brain.shown_name())
 
 
 func _process(delta: float) -> void:

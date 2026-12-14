@@ -46,7 +46,7 @@ static func fill(menu: PopupMenu, course_up: bool, claude: String, used := "", p
 	menu.add_separator()
 	if update_to != "":
 		menu.add_item(L.t("Update to version %s…") % update_to, UPDATE)
-	menu.add_item(L.t("Ask the ghost"), ASK)
+	menu.add_item(L.t("Ask Cartridge"), ASK)
 	var shortcuts := EditorInterface.get_editor_settings()
 	if shortcuts.has_shortcut(ASK_SHORTCUT):
 		menu.set_item_shortcut(menu.get_item_index(ASK), shortcuts.get_shortcut(ASK_SHORTCUT))
@@ -112,7 +112,7 @@ static func offer_shortcut() -> void:
 	keys.keycode = KEY_G
 	keys.alt_pressed = true
 	var shortcut := Shortcut.new()
-	shortcut.resource_name = "Ask the ghost"
+	shortcut.resource_name = "Ask Cartridge"
 	shortcut.events = [keys]
 	shortcuts.add_shortcut(ASK_SHORTCUT, shortcut)
 

@@ -72,7 +72,7 @@ func _answered(result: int, code: int, _headers: PackedStringArray, body: Packed
 		return
 	var latest = Json.read(body.get_string_from_utf8())
 	if not latest is Dictionary or not str(latest.get("tag_name", "")).begins_with(TAG):
-		Brain.log_line("The update check got something that isn't a helper release.")
+		Brain.log_line("The update check got something that isn't a Knochengeist release.")
 		return
 	var version := int(str(latest["tag_name"]).trim_prefix(TAG))
 	var zip := {}
@@ -114,7 +114,7 @@ func _downloaded(result: int, code: int, _headers: PackedStringArray, _body: Pac
 	if why != "":
 		_fail("The update couldn't be installed, so nothing changed.", "Update to %s: %s" % [release["version"], why])
 		return
-	Brain.log_line("Updated the helper from version %d to %s." % [current, release["version"]])
+	Brain.log_line("Updated Knochengeist from version %d to %s." % [current, release["version"]])
 	installed.emit(release["version"])
 
 
@@ -151,11 +151,11 @@ func _replace_folder() -> String:
 		return "the zip's plugin.cfg isn't version %s." % release["version"]
 	if DirAccess.rename_absolute(here, old) != OK:
 		_remove(fresh)
-		return "couldn't move the old helper aside."
+		return "couldn't move the old version aside."
 	if DirAccess.rename_absolute(fresh, here) != OK:
 		DirAccess.rename_absolute(old, here)
 		_remove(fresh)
-		return "couldn't put the new helper in place."
+		return "couldn't put the new version in place."
 	_remove(old)
 	return ""
 

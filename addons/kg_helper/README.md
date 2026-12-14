@@ -8,7 +8,7 @@ Press Option+G (Alt+G off a Mac) and type your question. If the answer needs cli
 
 ## Which AI tool
 
-The ghost answers through an AI tool you already use: Claude Code, Codex or GitHub Copilot. You sign in with your own plan. Pick the tool in the ghost's menu, under Settings.
+Cartridge, the ghost in the toolbar, answers through an AI tool you already use: Claude Code, Codex or GitHub Copilot. You sign in with your own plan. Pick the tool in Cartridge's menu, under Settings.
 
 ## The full guide
 

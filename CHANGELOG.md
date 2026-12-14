@@ -2,6 +2,10 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 81
+
+- **The ghost in the toolbar is now called Cartridge.** The ghost in the toolbar is now called Cartridge in every menu and message, and the product is called Knochengeist. The Settings list is now headed "AI tool". Nothing else changed in what it does or sends.
+
 ## Version 80
 
 - **The answer card keeps your earlier questions and answers.** The answer card now shows your question above the answer, and it keeps the earlier questions and answers when you ask a follow-up. Scroll up to read them. After a Show me, the card comes back when the steps end, with your question, the answer, and the ghost's last words, so you can ask the next thing without starting again.

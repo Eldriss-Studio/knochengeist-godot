@@ -53,8 +53,8 @@ const MAKERS := {"google": "Google", "nvidia": "NVIDIA", "anthropic": "Anthropic
 	"moonshotai": "Moonshot AI", "z-ai": "Z.ai", "microsoft": "Microsoft", "amazon": "Amazon", "cohere": "Cohere"}
 # %s is the source's name
 const PROBLEMS := {
-	"no_key": "There's no %s key saved yet. Open Settings in the ghost's menu and add your key.",
-	"no_address": "There's no address saved yet. Open Settings in the ghost's menu and type the address under Another address.",
+	"no_key": "There's no %s key saved yet. Open Settings in Cartridge's menu and add your key.",
+	"no_address": "There's no address saved yet. Open Settings in Cartridge's menu and type the address under Another address.",
 	"wrong_key": "%s turned down your key. Check it on its website, then save it again in Settings.",
 	"no_credit": "Your %s account has no credit left for this model. Add credit, or pick a free model in Settings.",
 	"rate_limited": "%s is busy for this model right now. Try again later, or pick another model in Settings.",

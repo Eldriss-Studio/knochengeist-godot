@@ -15,16 +15,16 @@ const PROBLEMS := {
 	"unpicked": "Pick the AI tool that answers you first. It can be one you already pay for, or a model with a key.",
 	"missing": "%s isn't installed. Press Install %s… below. Then sign in once, and ask again.",
 	"signed_out": "%s isn't signed in. Press Sign in to %s… below, then ask again.",
-	"failed": "That didn't work. Try again, or open Show log in the ghost's menu to see why.",
-	"wont_start": "%s won't start. Show log, here or in the ghost's menu, has what it said.",
+	"failed": "That didn't work. Try again, or open Show log in Cartridge's menu to see why.",
+	"wont_start": "%s won't start. Show log, here or in Cartridge's menu, has what it said.",
 	"limit": "You've reached your plan's limit for %s. Try again later.",
-	"not_there": "%s isn't at the file you chose. Open Settings in the ghost's menu, then choose its file again or pick Find automatically.",
-	"login_skipped": "%s didn't use your sign-in for this question, though it says you're signed in. Knochengeist may need an update. Show log in the ghost's menu has the details.",
-	"unknown": "%s sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in the ghost's menu to see what it said.",
+	"not_there": "%s isn't at the file you chose. Open Settings in Cartridge's menu, then choose its file again or pick Find automatically.",
+	"login_skipped": "%s didn't use your sign-in for this question, though it says you're signed in. Knochengeist may need an update. Show log in Cartridge's menu has the details.",
+	"unknown": "%s sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in Cartridge's menu to see what it said.",
 	"billing": "%s reports a billing problem with your account. Check your plan on its website.",
 }
 
-const DISCLOSURE := "To answer, Knochengeist runs the AI tool you picked in Settings, {tool}, on this computer.\n\n{goes_to} It sends:\n• your question\n• the open scene's file name and the selected node\n• the names of what's on your screen in Godot: buttons, nodes in the Scene dock, files and folders in lists, Inspector properties, hints in text boxes, the names of number boxes and sliders, and the labels beside boxes, the scripts and functions listed in the script editor, and the choices in a menu that is open\n• during a walk-through, what you clicked and typed in the boxes it pointed at\n• when Godot is showing a message box, such as an error: its text, so the AI tool can see when something did not work\n• when you ask about something you right-clicked: its name, or the code you selected\n• in a follow-up, your last few questions and answers in that conversation\n• when your question names something in Godot, its reference pages from your own Godot\n• when you ask about an error from your game: its text and the script lines around it\n\nIt never sends your password or sign-in, and it sends nothing else.\n\nSeparately, once a day it asks GitHub whether a newer helper is out (turn that off in Settings), and once per Godot version it downloads Godot's manual from GitHub."
+const DISCLOSURE := "To answer, Knochengeist runs the AI tool you picked in Settings, {tool}, on this computer.\n\n{goes_to} It sends:\n• your question\n• the open scene's file name and the selected node\n• the names of what's on your screen in Godot: buttons, nodes in the Scene dock, files and folders in lists, Inspector properties, hints in text boxes, the names of number boxes and sliders, and the labels beside boxes, the scripts and functions listed in the script editor, and the choices in a menu that is open\n• during Show me, what you clicked and typed in the boxes it pointed at\n• when Godot is showing a message box, such as an error: its text, so the AI tool can see when something did not work\n• when you ask about something you right-clicked: its name, or the code you selected\n• in a follow-up, your last few questions and answers in that conversation\n• when your question names something in Godot, its reference pages from your own Godot\n• when you ask about an error from your game: its text and the script lines around it\n\nIt never sends your password or sign-in, and it sends nothing else.\n\nSeparately, once a day it asks GitHub whether a newer version of Knochengeist is out (turn that off in Settings), and once per Godot version it downloads Godot's manual from GitHub."
 const GOES_TO := "Each question goes to {company}, with your account."
 const GOES_TO_SOURCE := "Each question goes to {source}, with your key, and on to the model's maker, {maker}."
 const GOES_TO_ADDRESS := "Each question goes to {source}."
@@ -527,7 +527,7 @@ func debug_info(helper_version: String) -> String:
 	var plan := menu_line(false)
 	var used := usage_line()
 	return "\n".join([
-		"Knochengeist helper %s" % helper_version,
+		"Knochengeist %s" % helper_version,
 		"Godot %s" % Engine.get_version_info().string,
 		"%s %s" % [OS.get_name(), OS.get_version()],
 		"%s: %s" % [tool_name(), claude if claude != "" else "not found"],

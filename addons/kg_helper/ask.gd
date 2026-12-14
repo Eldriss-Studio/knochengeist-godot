@@ -221,7 +221,7 @@ func open(course: bool) -> void:
 	coming_above = ""
 	coming_codes = PackedStringArray()
 	for_course = course
-	_show("[b]%s[/b]\n%s" % [L.t("Ask the ghost"), L.t("Anything about Godot.")] + (" " + L.t("Leave it empty if you're stuck on your lesson step.") if course else "") + QUIET % L.t("Enter to ask, Esc to close."), true, false)
+	_show("[b]%s[/b]\n%s" % [L.t("Ask Cartridge"), L.t("Anything about Godot.")] + (" " + L.t("Leave it empty if you're stuck on your lesson step.") if course else "") + QUIET % L.t("Enter to ask, Esc to close."), true, false)
 	ask_button.text = L.t("Ask")
 	ask_button.accessibility_name = ask_button.text
 	field.text = ""
@@ -239,7 +239,7 @@ func ask_about(question: String, note: String) -> void:
 
 # The ask card's words with this note, and with the question in full when the box cuts it.
 func _show_whole(question: String, note: String) -> void:
-	var title := "[b]%s[/b]" % L.t("Ask the ghost")
+	var title := "[b]%s[/b]" % L.t("Ask Cartridge")
 	var hint := QUIET % L.t("Enter to ask, Esc to close.")
 	if note != "":
 		shown = title + "\n" + note + hint
@@ -537,7 +537,7 @@ func _show(text: String, asking: bool, can_show: bool, keeps_aside := false, wit
 	close_button.visible = true
 	visible = true
 	words.set("accessibility_live", LIVE_POLITE)
-	words.accessibility_name = L.t("Answer") if not asking else L.t("Ask the ghost")
+	words.accessibility_name = L.t("Answer") if not asking else L.t("Ask Cartridge")
 	shown = text
 	above = coming_above if with_above else ""
 	say(above + shown + _aside_line(), 300.0)

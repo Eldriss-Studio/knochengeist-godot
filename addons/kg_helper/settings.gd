@@ -109,7 +109,7 @@ func _init(brain = null, claude_state := "", docs = null) -> void:
 	brain_ref = brain
 	tool_state = claude_state
 	picked = Brain.adapter()
-	box.add_child(_heading(L.t("AI")))
+	box.add_child(_heading(L.t("AI tool")))
 	tool_list = OptionButton.new()
 	picked_source = Sources.current()
 	choosing = not Brain.picked()
@@ -134,7 +134,7 @@ func _init(brain = null, claude_state := "", docs = null) -> void:
 		if choices[i][SOURCE] != "":
 			picked_source = choices[i][SOURCE]
 		_pick(choices[i][TOOL]))
-	tool_list.accessibility_name = L.t("AI")
+	tool_list.accessibility_name = L.t("AI tool")
 	box.add_child(tool_list)
 	box.add_child(_quiet(L.t(AI_HINT)))
 	_source_section(box)
@@ -209,11 +209,11 @@ func _init(brain = null, claude_state := "", docs = null) -> void:
 	less_motion = CheckBox.new()
 	less_motion.text = L.t("Reduce motion")
 	less_motion.button_pressed = Brain.less_motion()
-	less_motion.tooltip_text = L.t("The ghost jumps to where it points instead of flying. It stays still while it thinks.")
+	less_motion.tooltip_text = L.t("Cartridge jumps to where it points instead of flying. It stays still while it thinks.")
 	check_updates = CheckBox.new()
 	check_updates.text = L.t("Check for updates")
 	check_updates.button_pressed = Updates.on()
-	check_updates.tooltip_text = L.t("Once a day, Knochengeist checks GitHub for a new version. If there is one, it shows in the ghost's menu. Nothing installs unless you choose it.")
+	check_updates.tooltip_text = L.t("Once a day, Knochengeist checks GitHub for a new version. If there is one, it shows in Cartridge's menu. Nothing installs unless you choose it.")
 	var options := HBoxContainer.new()          # two self-explaining switches, one line; the details are in their tooltips
 	options.add_theme_constant_override("separation", int(GAP * 3 * s))
 	options.add_child(less_motion)
@@ -714,7 +714,7 @@ func _docs_section(box: VBoxContainer, docs: Node) -> void:
 	fill.set_corner_radius_all(int(3 * s))
 	docs_bar.add_theme_stylebox_override("fill", fill)
 	box.add_child(docs_bar)
-	docs_line.tooltip_text = L.t("The ghost uses these Godot docs to check its answers. They're saved on this computer.")
+	docs_line.tooltip_text = L.t("Cartridge uses these Godot docs to check its answers. They're saved on this computer.")
 	docs_line.mouse_filter = Control.MOUSE_FILTER_PASS
 	docs.changed.connect(func(_state): _show_docs())
 	if docs.manual:

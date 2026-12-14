@@ -43,14 +43,8 @@ msgstr "Primeiros passos"
 msgid "Allow"
 msgstr "Permitir"
 
-msgid "Allow Knochengeist to use Claude Code?"
-msgstr "Permitir que o Knochengeist use o Claude Code?"
-
 msgid "Almost have it…"
 msgstr "Quase lá…"
-
-msgid "Answers come from the AI tool you pick. You sign in to it with your own plan."
-msgstr "As respostas vêm da ferramenta de IA que você escolher. Você entra nela com o seu próprio plano."
 
 msgid "Ask"
 msgstr "Perguntar"
@@ -61,11 +55,11 @@ msgstr "Pergunte mais alguma coisa…"
 msgid "Ask again"
 msgstr "Perguntar de novo"
 
-msgid "Ask the ghost"
-msgstr "Perguntar ao fantasma"
+msgid "Ask Cartridge"
+msgstr "Perguntar a Cartridge"
 
-msgid "Ask the ghost about this"
-msgstr "Perguntar ao fantasma sobre isto"
+msgid "Ask Cartridge about this"
+msgstr "Perguntar a Cartridge sobre isto"
 
 msgid "Cancel"
 msgstr "Cancelar"
@@ -91,17 +85,8 @@ msgstr "Escolha o arquivo do %s"
 msgid "Claude Code (Claude plan)"
 msgstr "Claude Code (plano Claude)"
 
-msgid "Claude Code not found"
-msgstr "Claude Code não encontrado"
-
 msgid "Claude Code reports a billing problem with your account. Check it at claude.ai."
 msgstr "O Claude Code avisa que há um problema de cobrança na sua conta. Confira em claude.ai."
-
-msgid "Claude Code wasn't run. Ask again to allow it."
-msgstr "O Claude Code não foi executado. Pergunte de novo para permitir."
-
-msgid "Claude Code won't start"
-msgstr "O Claude Code não inicia"
 
 msgid "Click to see what's wrong."
 msgstr "Clique para ver o que houve."
@@ -193,8 +178,8 @@ msgstr "Informações de depuração do Knochengeist"
 msgid "Knochengeist didn't update"
 msgstr "O Knochengeist não foi atualizado"
 
-msgid "Knochengeist helper, version %s.\nAsk anything about Godot with %s. Answers come from your %s, or from the course page when it's running."
-msgstr "Assistente do Knochengeist, versão %s.\nPergunte qualquer coisa sobre o Godot com %s. As respostas vêm do seu %s, ou da página do curso quando ela está rodando."
+msgid "Knochengeist, version %s.\nAsk anything about Godot with %s. Answers come from your %s."
+msgstr "Knochengeist, versão %s.\nPergunte qualquer coisa sobre o Godot com %s. As respostas vêm do seu %s."
 
 msgid "Knochengeist settings"
 msgstr "Configurações do Knochengeist"
@@ -214,17 +199,8 @@ msgstr "A última pergunta custou cerca de %s"
 msgid "Later"
 msgstr "Depois"
 
-msgid "Looking for Claude Code…"
-msgstr "Procurando o Claude Code…"
-
 msgid "Model"
 msgstr "Modelo"
-
-msgid "Motion"
-msgstr "Movimento"
-
-msgid "No Claude Code at the path in Settings"
-msgstr "Nenhum Claude Code no caminho das Configurações"
 
 msgid "Not found"
 msgstr "Não encontrado"
@@ -238,11 +214,8 @@ msgstr "Agora não"
 msgid "Not signed in to %s"
 msgstr "Não conectado ao %s"
 
-msgid "Not signed in to Claude Code"
-msgstr "Não conectado ao Claude Code"
-
-msgid "Once a day, Knochengeist checks GitHub for a new version. If there is one, it shows in the ghost's menu. Nothing installs unless you choose it."
-msgstr "Uma vez por dia, o Knochengeist procura uma versão nova no GitHub. Se tiver, ela aparece no menu do fantasma. Nada é instalado se você não escolher."
+msgid "Once a day, Knochengeist checks GitHub for a new version. If there is one, it shows in Cartridge's menu. Nothing installs unless you choose it."
+msgstr "Uma vez por dia, o Knochengeist procura uma versão nova no GitHub. Se tiver, ela aparece no menu de Cartridge. Nada é instalado se você não escolher."
 
 msgid "Open a terminal and install %s from %s. Then ask again."
 msgstr "Abra um terminal e instale o %s de %s. Depois pergunte de novo."
@@ -301,8 +274,8 @@ msgstr "Conectado ao %s"
 msgid "That didn't work. Is the course page still running?"
 msgstr "Não deu certo. A página do curso ainda está rodando?"
 
-msgid "That didn't work. Try again, or open Show log in the ghost's menu to see why."
-msgstr "Não deu certo. Tente de novo ou abra Mostrar log no menu do fantasma para ver o motivo."
+msgid "That didn't work. Try again, or open Show log in Cartridge's menu to see why."
+msgstr "Não deu certo. Tente de novo ou abra Mostrar log no menu de Cartridge para ver o motivo."
 
 msgid "That didn't work. Try again."
 msgstr "Não deu certo. Tente de novo."
@@ -319,11 +292,11 @@ msgstr "As páginas do manual do Godot: CC BY 3.0, por Juan Linietsky, Ariel Man
 msgid "The course page and Knochengeist are different versions. Choose Project > Reload Current Project."
 msgstr "A página do curso e o Knochengeist estão em versões diferentes. Escolha Projeto > Recarregar Projeto Atual."
 
-msgid "The ghost jumps to where it points instead of flying. It stays still while it thinks."
-msgstr "O fantasma pula direto para onde aponta, em vez de voar. Ele fica parado enquanto pensa."
+msgid "Cartridge jumps to where it points instead of flying. It stays still while it thinks."
+msgstr "Cartridge pula direto para onde aponta, em vez de voar. Ele fica parado enquanto pensa."
 
-msgid "The ghost uses these Godot docs to check its answers. They're saved on this computer."
-msgstr "O fantasma usa esta documentação do Godot para conferir as respostas. Ela fica salva neste computador."
+msgid "Cartridge uses these Godot docs to check its answers. They're saved on this computer."
+msgstr "Cartridge usa esta documentação do Godot para conferir as respostas. Ela fica salva neste computador."
 
 msgid "The update couldn't be installed, so nothing changed."
 msgstr "Não deu para instalar a atualização, então nada mudou."
@@ -334,23 +307,14 @@ msgstr "A atualização não baixou direito, então nada mudou."
 msgid "The update didn't download, so nothing changed. Try again later."
 msgstr "A atualização não baixou, então nada mudou. Tente de novo mais tarde."
 
-msgid "Claude Code isn't at the file you chose. Open Settings in the ghost's menu, then choose its file again or pick Find automatically."
-msgstr "O Claude Code não está no arquivo que você escolheu. Abra Configurações no menu do fantasma e escolha o arquivo dele de novo, ou use Encontrar automaticamente."
-
-msgid "Codex isn't at the file you chose. Open Settings in the ghost's menu, then choose its file again or pick Find automatically."
-msgstr "O Codex não está no arquivo que você escolheu. Abra Configurações no menu do fantasma e escolha o arquivo dele de novo, ou use Encontrar automaticamente."
-
-msgid "Copilot isn't at the file you chose. Open Settings in the ghost's menu, then choose its file again or pick Find automatically."
-msgstr "O Copilot não está no arquivo que você escolheu. Abra Configurações no menu do fantasma e escolha o arquivo dele de novo, ou use Encontrar automaticamente."
-
 msgid "There's no file at this location. Choose another file, or use Find automatically."
 msgstr "Não tem nenhum arquivo neste local. Escolha outro arquivo ou use Encontrar automaticamente."
 
 msgid "This week"
 msgstr "Esta semana"
 
-msgid "To answer, Knochengeist runs the AI tool you picked in Settings, {tool}, on this computer.\n\n{goes_to} It sends:\n• your question\n• the open scene's file name and the selected node\n• the names of what's on your screen in Godot: buttons, nodes in the Scene dock, files and folders in lists, Inspector properties, hints in text boxes, the names of number boxes and sliders, and the labels beside boxes, the scripts and functions listed in the script editor, and the choices in a menu that is open\n• during a walk-through, what you clicked and typed in the boxes it pointed at\n• when Godot is showing a message box, such as an error: its text, so the AI tool can see when something did not work\n• when you ask about something you right-clicked: its name, or the code you selected\n• in a follow-up, your last few questions and answers in that conversation\n• when your question names something in Godot, its reference pages from your own Godot\n• when you ask about an error from your game: its text and the script lines around it\n\nIt never sends your password or sign-in, and it sends nothing else.\n\nSeparately, once a day it asks GitHub whether a newer helper is out (turn that off in Settings), and once per Godot version it downloads Godot's manual from GitHub."
-msgstr "Para responder, o Knochengeist executa neste computador a ferramenta de IA que você escolheu em Configurações, {tool}.\n\n{goes_to} Ele envia:\n• sua pergunta\n• o nome do arquivo da cena aberta e o nó selecionado\n• os nomes do que está na sua tela do Godot: botões, nós no painel Cena, arquivos e pastas nas listas, propriedades do Inspetor, dicas nas caixas de texto, os nomes das caixas de número e dos controles deslizantes, e os rótulos ao lado das caixas, os scripts e as funções listados no editor de scripts e as opções de um menu aberto\n• durante um passo a passo, o que você clicou e digitou nas caixas que ele apontou\n• quando o Godot está mostrando uma caixa de mensagem, como um erro: o texto dela, para a ferramenta de IA ver quando algo não funcionou\n• quando você pergunta sobre algo em que clicou com o botão direito: o nome dele, ou o código que você selecionou\n• em uma pergunta de acompanhamento, suas últimas perguntas e respostas daquela conversa\n• quando sua pergunta cita algo do Godot, as páginas de referência dele do seu próprio Godot\n• quando você pergunta sobre um erro do seu jogo: o texto dele e as linhas do script ao redor\n\nEle nunca envia sua senha nem seu login, e não envia mais nada.\n\nSeparadamente, uma vez por dia ele pergunta ao GitHub se há um ajudante mais novo (você pode desligar isso em Configurações), e uma vez por versão do Godot ele baixa o manual do Godot do GitHub."
+msgid "To answer, Knochengeist runs the AI tool you picked in Settings, {tool}, on this computer.\n\n{goes_to} It sends:\n• your question\n• the open scene's file name and the selected node\n• the names of what's on your screen in Godot: buttons, nodes in the Scene dock, files and folders in lists, Inspector properties, hints in text boxes, the names of number boxes and sliders, and the labels beside boxes, the scripts and functions listed in the script editor, and the choices in a menu that is open\n• during Show me, what you clicked and typed in the boxes it pointed at\n• when Godot is showing a message box, such as an error: its text, so the AI tool can see when something did not work\n• when you ask about something you right-clicked: its name, or the code you selected\n• in a follow-up, your last few questions and answers in that conversation\n• when your question names something in Godot, its reference pages from your own Godot\n• when you ask about an error from your game: its text and the script lines around it\n\nIt never sends your password or sign-in, and it sends nothing else.\n\nSeparately, once a day it asks GitHub whether a newer version of Knochengeist is out (turn that off in Settings), and once per Godot version it downloads Godot's manual from GitHub."
+msgstr "Para responder, o Knochengeist executa neste computador a ferramenta de IA que você escolheu em Configurações, {tool}.\n\n{goes_to} Ele envia:\n• sua pergunta\n• o nome do arquivo da cena aberta e o nó selecionado\n• os nomes do que está na sua tela do Godot: botões, nós no painel Cena, arquivos e pastas nas listas, propriedades do Inspetor, dicas nas caixas de texto, os nomes das caixas de número e dos controles deslizantes, e os rótulos ao lado das caixas, os scripts e as funções listados no editor de scripts e as opções de um menu aberto\n• durante Me mostre, o que você clicou e digitou nas caixas que ele apontou\n• quando o Godot está mostrando uma caixa de mensagem, como um erro: o texto dela, para a ferramenta de IA ver quando algo não funcionou\n• quando você pergunta sobre algo em que clicou com o botão direito: o nome dele, ou o código que você selecionou\n• em uma pergunta de acompanhamento, suas últimas perguntas e respostas daquela conversa\n• quando sua pergunta cita algo do Godot, as páginas de referência dele do seu próprio Godot\n• quando você pergunta sobre um erro do seu jogo: o texto dele e as linhas do script ao redor\n\nEle nunca envia sua senha nem seu login, e não envia mais nada.\n\nSeparadamente, uma vez por dia ele pergunta ao GitHub se há uma versão mais nova do Knochengeist (você pode desligar isso em Configurações), e uma vez por versão do Godot ele baixa o manual do Godot do GitHub."
 
 msgid "Try again"
 msgstr "Tentar de novo"
@@ -364,20 +328,14 @@ msgstr "Atualizar o Knochengeist"
 msgid "Update to version %s…"
 msgstr "Atualizar para a versão %s…"
 
-msgid "Updates"
-msgstr "Atualizações"
-
-msgid "Using Claude Code"
-msgstr "Usando o Claude Code"
-
 msgid "Using the course page"
 msgstr "Usando a página do curso"
 
 msgid "Version %s is installed. Reload the project to use it."
 msgstr "A versão %s está instalada. Recarregue o projeto para usá-la."
 
-msgid "Version %s is out. You have version %s.\n\nWhat's new:\n%s\n\nUpdating replaces the helper's folder, then asks you to reload the project."
-msgstr "Saiu a versão %s. Você tem a versão %s.\n\nO que há de novo:\n%s\n\nAtualizar troca a pasta do assistente e depois pede para você recarregar o projeto."
+msgid "Version %s is out. You have version %s.\n\nWhat's new:\n%s\n\nUpdating replaces Knochengeist's folder, then asks you to reload the project."
+msgstr "Saiu a versão %s. Você tem a versão %s.\n\nO que há de novo:\n%s\n\nAtualizar troca a pasta do Knochengeist e depois pede para você recarregar o projeto."
 
 msgid "What Knochengeist sends"
 msgstr "O que o Knochengeist envia"
@@ -417,9 +375,6 @@ msgstr "Você atingiu o limite do seu plano Claude. Tente de novo mais tarde."
 msgid "You've used all of your Copilot plan for now. Wait a bit, then ask again."
 msgstr "Você já usou todo o seu plano Copilot por enquanto. Espere um pouco e pergunte de novo."
 
-msgid "You've used all of your Claude plan's %s. It resets %s."
-msgstr "Você já usou todo o %s do seu plano Claude. Ele renova %s."
-
 msgid "Your game hit an error. Click me to have it explained."
 msgstr "Seu jogo deu erro. Clique em mim para eu explicar."
 
@@ -449,8 +404,8 @@ msgstr "amanhã"
 msgid "weekly limit"
 msgstr "limite semanal"
 
-msgid "[b]I'm here[/b], but there's a problem: %s. Click the ghost to fix it."
-msgstr "[b]Estou aqui[/b], mas há um problema: %s. Clique no fantasma para resolver."
+msgid "[b]I'm here[/b], but there's a problem: %s. Click Cartridge to fix it."
+msgstr "[b]Estou aqui[/b], mas há um problema: %s. Clique em Cartridge para resolver."
 
 msgid "Effort"
 msgstr "Esforço"
@@ -542,8 +497,8 @@ msgstr "Sim"
 msgid "%s isn't at the file you chose"
 msgstr "%s não está no arquivo que você escolheu"
 
-msgid "%s isn't at the file you chose. Open Settings in the ghost's menu, then choose its file again or pick Find automatically."
-msgstr "%s não está no arquivo que você escolheu. Abra Configurações no menu do fantasma e escolha o arquivo de novo ou use Encontrar automaticamente."
+msgid "%s isn't at the file you chose. Open Settings in Cartridge's menu, then choose its file again or pick Find automatically."
+msgstr "%s não está no arquivo que você escolheu. Abra Configurações no menu de Cartridge e escolha o arquivo de novo ou use Encontrar automaticamente."
 
 msgid "%s not found"
 msgstr "%s não encontrado"
@@ -629,9 +584,6 @@ msgstr "Esta seção:"
 msgid "This tab:"
 msgstr "Esta aba:"
 
-msgid "Claude (your Claude plan)"
-msgstr "Claude (seu plano do Claude)"
-
 msgid "Ollama (on this computer)"
 msgstr "Ollama (neste computador)"
 
@@ -644,8 +596,8 @@ msgstr "Outro endereço"
 msgid "the address in Settings"
 msgstr "o endereço em Configurações"
 
-msgid "There's no %s key saved yet. Open Settings in the ghost's menu and add your key."
-msgstr "Ainda não há uma chave do %s salva. Abra Configurações no menu do fantasma e adicione sua chave."
+msgid "There's no %s key saved yet. Open Settings in Cartridge's menu and add your key."
+msgstr "Ainda não há uma chave do %s salva. Abra Configurações no menu de Cartridge e adicione sua chave."
 
 msgid "%s turned down your key. Check it on its website, then save it again in Settings."
 msgstr "%s recusou sua chave. Confira no site dele e salve de novo em Configurações."
@@ -677,9 +629,6 @@ msgstr "Cada pergunta fica neste computador: quem responde é o {source}."
 msgid "%s is installed. Questions go to %s."
 msgstr "O %s está instalado. As perguntas vão para %s."
 
-msgid "Answers from"
-msgstr "Respostas de"
-
 msgid "Its address, like http://localhost:4000"
 msgstr "O endereço dele, como http://localhost:4000"
 
@@ -710,12 +659,6 @@ msgstr "OpenRouter"
 msgid "DeepSeek"
 msgstr "DeepSeek"
 
-msgid "There's no address saved yet. Open Settings in the ghost's menu and add the address under Answers from."
-msgstr "Ainda não tem nenhum endereço salvo. Abra Configurações no menu do fantasma e adicione o endereço embaixo de Respostas de."
-
-msgid "AI"
-msgstr "IA"
-
 msgid "Your plan"
 msgstr "Seu plano"
 
@@ -734,8 +677,8 @@ msgstr "Procurando modelos…"
 msgid "Another model…"
 msgstr "Outro modelo…"
 
-msgid "There's no address saved yet. Open Settings in the ghost's menu and type the address under Another address."
-msgstr "Ainda não há nenhum endereço salvo. Abra as Configurações no menu do fantasma e digite o endereço em Outro endereço."
+msgid "There's no address saved yet. Open Settings in Cartridge's menu and type the address under Another address."
+msgstr "Ainda não há nenhum endereço salvo. Abra as Configurações no menu de Cartridge e digite o endereço em Outro endereço."
 
 msgid "No %s key saved"
 msgstr "Nenhuma chave do %s salva"
@@ -887,44 +830,32 @@ msgstr "O Codex não está instalado. Clique em Instalar Codex… abaixo. Depois
 msgid "Copilot isn't installed. Press Install Copilot… below. Then sign in once with copilot login in a terminal, and ask again."
 msgstr "O Copilot não está instalado. Clique em Instalar Copilot… abaixo. Depois entre na sua conta uma vez com copilot login num terminal e pergunte de novo."
 
-msgid "%s didn't use your sign-in for this question, though it says you're signed in. Knochengeist may need an update. Show log in the ghost's menu has the details."
-msgstr "%s não usou a sua conta nesta pergunta, embora diga que você está conectado. O Knochengeist talvez precise de uma atualização. Mostrar log, no menu do fantasma, tem os detalhes."
+msgid "%s didn't use your sign-in for this question, though it says you're signed in. Knochengeist may need an update. Show log in Cartridge's menu has the details."
+msgstr "%s não usou a sua conta nesta pergunta, embora diga que você está conectado. O Knochengeist talvez precise de uma atualização. Mostrar log, no menu de Cartridge, tem os detalhes."
 
-msgid "%s sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in the ghost's menu to see what it said."
-msgstr "%s enviou uma resposta que o Knochengeist ainda não sabe ler. Atualize o Knochengeist, ou abra Mostrar log no menu do fantasma para ver o que ele disse."
+msgid "%s sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in Cartridge's menu to see what it said."
+msgstr "%s enviou uma resposta que o Knochengeist ainda não sabe ler. Atualize o Knochengeist, ou abra Mostrar log no menu de Cartridge para ver o que ele disse."
 
-msgid "Claude Code didn't use your sign-in for this question, though it says you're signed in. This helper may need an update. Show log in the ghost's menu has the details."
-msgstr "O Claude Code não usou a sua conta nesta pergunta, mesmo dizendo que você está conectado. Este assistente pode precisar de uma atualização. Os detalhes estão em Mostrar log, no menu do fantasma."
+msgid "Couldn't prepare Godot's built-in help. Cartridge still answers, but it can't check its answers against it. Show log in Cartridge's menu has why."
+msgstr "Não deu para preparar a ajuda integrada do Godot. Cartridge ainda responde, mas não consegue conferir as respostas com ela. O motivo está em Mostrar log, no menu de Cartridge."
 
-msgid "Claude Code sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in the ghost's menu to see what it said."
-msgstr "O Claude Code enviou uma resposta que o Knochengeist ainda não sabe ler. Atualize o Knochengeist, ou abra Mostrar log no menu do fantasma para ver o que ele disse."
+msgid "Couldn't save the key in this computer's keychain. Show log in Cartridge's menu has the details."
+msgstr "Não deu para guardar a chave no chaveiro deste computador. Mostrar log, no menu de Cartridge, tem os detalhes."
 
-msgid "Codex sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in the ghost's menu to see what it said."
-msgstr "O Codex enviou uma resposta que o Knochengeist ainda não sabe ler. Atualize o Knochengeist, ou abra Mostrar log no menu do fantasma para ver o que ele disse."
+msgid "%s couldn't be installed. Show log in Cartridge's menu has what its installer said."
+msgstr "Não foi possível instalar o %s. Mostrar log, no menu de Cartridge, tem o que o instalador disse."
 
-msgid "Copilot sent an answer Knochengeist can't read yet. Update Knochengeist, or open Show log in the ghost's menu to see what it said."
-msgstr "O Copilot enviou uma resposta que o Knochengeist ainda não sabe ler. Atualize o Knochengeist, ou abra Mostrar log no menu do fantasma para ver o que ele disse."
+msgid "Signing in to %s didn't finish. Show log in Cartridge's menu has what it said."
+msgstr "A entrada no %s não terminou. Mostrar log, no menu de Cartridge, tem o que ele disse."
 
-msgid "Couldn't prepare Godot's built-in help. The ghost still answers, but it can't check its answers against it. Show log in the ghost's menu has why."
-msgstr "Não deu para preparar a ajuda integrada do Godot. O fantasma ainda responde, mas não consegue conferir as respostas com ela. O motivo está em Mostrar log, no menu do fantasma."
-
-msgid "Couldn't save the key in this computer's keychain. Show log in the ghost's menu has the details."
-msgstr "Não deu para guardar a chave no chaveiro deste computador. Mostrar log, no menu do fantasma, tem os detalhes."
-
-msgid "%s couldn't be installed. Show log in the ghost's menu has what its installer said."
-msgstr "Não foi possível instalar o %s. Mostrar log, no menu do fantasma, tem o que o instalador disse."
-
-msgid "Signing in to %s didn't finish. Show log in the ghost's menu has what it said."
-msgstr "A entrada no %s não terminou. Mostrar log, no menu do fantasma, tem o que ele disse."
-
-msgid "Show log in the ghost's menu has the details."
-msgstr "Mostrar log, no menu do fantasma, tem os detalhes."
+msgid "Show log in Cartridge's menu has the details."
+msgstr "Mostrar log, no menu de Cartridge, tem os detalhes."
 
 msgid "%s isn't running. Start it, then press Try again."
 msgstr "O %s não está rodando. Abra-o e clique em Tentar de novo."
 
-msgid "%s won't start. Show log, here or in the ghost's menu, has what it said."
-msgstr "O %s não inicia. Mostrar log, aqui ou no menu do fantasma, tem o que ele disse."
+msgid "%s won't start. Show log, here or in Cartridge's menu, has what it said."
+msgstr "O %s não inicia. Mostrar log, aqui ou no menu de Cartridge, tem o que ele disse."
 
 msgid "Check sign-in now"
 msgstr "Verificar a entrada agora"
@@ -940,3 +871,6 @@ msgstr "Você perguntou: %s"
 
 msgid "You asked for help without a question"
 msgstr "Você pediu ajuda sem uma pergunta"
+
+msgid "With the course page open, answers come from it."
+msgstr "Com a página do curso aberta, as respostas vêm dela."
