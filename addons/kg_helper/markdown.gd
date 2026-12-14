@@ -9,8 +9,8 @@ const INLINE := "`([^`]+)`|\\[([^\\]\\n]+)\\]\\(((?:[^()\\s]|\\([^()\\s]*\\))+)\
 const TRAILING := ".,;:!?'\""
 
 
-## The answer as card text, and each code block's own text (for "copy:N" links).
-static func render(markdown: String, copy_label: String) -> Dictionary:
+## The answer as card text, and each code block's own text (for "copy:N" links, numbered from `first_code`).
+static func render(markdown: String, copy_label: String, first_code := 0) -> Dictionary:
 	var out := PackedStringArray()
 	var codes := PackedStringArray()
 	var code := PackedStringArray()
@@ -18,7 +18,7 @@ static func render(markdown: String, copy_label: String) -> Dictionary:
 	for line in markdown.strip_edges().split("\n"):
 		if line.strip_edges().begins_with("```"):
 			if in_code:
-				out.append(_block(code, codes, copy_label))
+				out.append(_block(code, codes, copy_label, first_code))
 				code.clear()
 			in_code = not in_code
 		elif in_code:
@@ -26,13 +26,13 @@ static func render(markdown: String, copy_label: String) -> Dictionary:
 		else:
 			out.append(_inline(line))
 	if in_code:                          # still streaming in: the rest is code
-		out.append(_block(code, codes, copy_label))
+		out.append(_block(code, codes, copy_label, first_code))
 	return {"text": "\n".join(out), "codes": codes}
 
 
-static func _block(code: PackedStringArray, codes: PackedStringArray, copy_label: String) -> String:
+static func _block(code: PackedStringArray, codes: PackedStringArray, copy_label: String, first_code: int) -> String:
 	codes.append("\n".join(code))
-	return "[url=copy:%d]%s[/url]\n[bgcolor=%s][code]%s[/code][/bgcolor]" % [codes.size() - 1, copy_label, SHADE, _escaped("\n".join(code))]
+	return "[url=copy:%d]%s[/url]\n[bgcolor=%s][code]%s[/code][/bgcolor]" % [first_code + codes.size() - 1, copy_label, SHADE, _escaped("\n".join(code))]
 
 
 static func _inline(line: String) -> String:

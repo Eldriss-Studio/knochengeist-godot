@@ -2,6 +2,10 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 80
+
+- **The answer card keeps your earlier questions and answers.** The answer card now shows your question above the answer, and it keeps the earlier questions and answers when you ask a follow-up. Scroll up to read them. After a Show me, the card comes back when the steps end, with your question, the answer, and the ghost's last words, so you can ask the next thing without starting again.
+
 ## Version 79
 
 - **The ghost shows when the AI tool can't answer.** When the AI tool can't answer, the ghost now shows a small amber "!" mark, and asking opens a card with one button that fixes the problem instead of the ask box. Settings can now recheck a local app with "Try again" and check your Copilot sign-in with "Check sign-in now". Once you sign in and come back to Godot, the mark goes away and the card closes by itself.

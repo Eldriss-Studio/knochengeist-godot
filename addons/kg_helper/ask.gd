@@ -26,7 +26,10 @@ const CODE_FONT_SIZE := 15
 const LIVE_OFF := 0
 const LIVE_POLITE := 1
 const EDGE := 8.0                   # the least room between a dragged card and the window's edge
-const QUIET := "\n[color=#1c221d99]%s[/color]"
+const QUIET_WORDS := "[color=#1c221d99]%s[/color]"
+const QUIET := "\n" + QUIET_WORDS
+const ASKED := "You asked: %s"
+const NO_QUESTION := "You asked for help without a question"
 
 const CREAM := Color("fff8e4")
 const SELECTED := Color(OXBLOOD, 0.25)
@@ -54,6 +57,9 @@ var codes := PackedStringArray()
 var answer_menu: PopupMenu
 var came_from: Control
 var shown := ""                    # the card's own words, without the aside
+var above := ""
+var coming_above := ""
+var coming_codes := PackedStringArray()
 var said_aside := ""
 var working_out := false
 var written := ""                  # a question written for him that the box cuts, shown in full above it until he types
@@ -212,6 +218,8 @@ func _button(text: String, main: bool, small := false) -> Button:
 ## Opens ready for a question.
 func open(course: bool) -> void:
 	_remember_focus()
+	coming_above = ""
+	coming_codes = PackedStringArray()
 	for_course = course
 	_show("[b]%s[/b]\n%s" % [L.t("Ask the ghost"), L.t("Anything about Godot.")] + (" " + L.t("Leave it empty if you're stuck on your lesson step.") if course else "") + QUIET % L.t("Enter to ask, Esc to close."), true, false)
 	ask_button.text = L.t("Ask")
@@ -256,6 +264,25 @@ func _his_own_words() -> void:
 	_say_again()
 
 
+## The conversation the next answer belongs to: the earlier turns (question, answer, note) and his new question.
+func prepare_above(earlier: Array, question: String) -> void:
+	coming_above = ""
+	coming_codes = PackedStringArray()
+	for turn in earlier:
+		var rendered := Markdown.render(str(turn.get("answer", "")), L.t("Copy"), coming_codes.size())
+		coming_codes.append_array(rendered["codes"])
+		coming_above += _asked_line(str(turn.get("question", ""))) + rendered["text"]
+		if str(turn.get("note", "")) != "":
+			coming_above += "\n" + str(turn["note"]).replace("[", "[lb]")
+		coming_above += "\n\n"
+	coming_above += _asked_line(question)
+
+
+func _asked_line(question: String) -> String:
+	var asked := question.strip_edges().replace("\n", " ")
+	return QUIET_WORDS % (L.t(ASKED) % asked.replace("[", "[lb]") if asked != "" else L.t(NO_QUESTION)) + "\n"
+
+
 func thinking() -> void:
 	_show("", false, false)
 	close_button.visible = false
@@ -271,7 +298,7 @@ func waiting() -> void:
 
 func saying(so_far: String) -> void:
 	var clicks_coming := working_out
-	_show(_rendered(so_far) + (QUIET % L.t(CLICKS) if clicks_coming else ""), false, false)
+	_show(_rendered(so_far) + (QUIET % L.t(CLICKS) if clicks_coming else ""), false, false, false, true)
 	working_out = clicks_coming
 	close_button.visible = false
 	stop_button.visible = true
@@ -297,9 +324,9 @@ func _stop() -> void:
 	_show_whole(question, "")
 
 
-func answered(answer: String, can_show: bool) -> void:
-	_show(_rendered(answer), false, can_show, true)
-	rate_row.visible = true
+func answered(answer: String, can_show: bool, rated := false) -> void:
+	_show(_rendered(answer), false, can_show, true, true)
+	rate_row.visible = not rated
 	following = true
 	field.placeholder_text = L.t("Ask a follow-up…")
 	field.accessibility_name = L.t("Follow-up question")
@@ -350,14 +377,14 @@ func _aside_line() -> String:
 
 
 func _say_again() -> void:
-	say(shown + _aside_line(), 300.0)
+	say(above + shown + _aside_line(), 300.0)
 	show_part(1.0)
 	_fit()
 
 
 func _rendered(markdown: String) -> String:
-	var rendered := Markdown.render(markdown, L.t("Copy"))
-	codes = rendered["codes"]
+	var rendered := Markdown.render(markdown, L.t("Copy"), coming_codes.size())
+	codes = coming_codes + rendered["codes"]
 	return rendered["text"]
 
 
@@ -489,7 +516,7 @@ func _keep_keyboard() -> void:
 		words.grab_focus()
 
 
-func _show(text: String, asking: bool, can_show: bool, keeps_aside := false) -> void:
+func _show(text: String, asking: bool, can_show: bool, keeps_aside := false, with_above := false) -> void:
 	if not keeps_aside:
 		said_aside = ""       # an aside belongs to the words it came under
 	working_out = false
@@ -512,7 +539,8 @@ func _show(text: String, asking: bool, can_show: bool, keeps_aside := false) -> 
 	words.set("accessibility_live", LIVE_POLITE)
 	words.accessibility_name = L.t("Answer") if not asking else L.t("Ask the ghost")
 	shown = text
-	say(shown + _aside_line(), 300.0)
+	above = coming_above if with_above else ""
+	say(above + shown + _aside_line(), 300.0)
 	show_part(1.0)
 
 

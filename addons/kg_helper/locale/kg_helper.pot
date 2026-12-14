@@ -821,6 +821,12 @@ msgstr ""
 msgid "Yes, this helped"
 msgstr ""
 
+msgid "You asked for help without a question"
+msgstr ""
+
+msgid "You asked: %s"
+msgstr ""
+
 msgid "You chose this file."
 msgstr ""
 

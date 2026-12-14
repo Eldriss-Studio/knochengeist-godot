@@ -47,6 +47,13 @@ func recent(n: int) -> Array:
 	return all.slice(0, n)
 
 
+## The last n answers to a question he typed, newest first: what Recent questions lists and opens.
+func asked(n: int) -> Array:
+	var all := _read().filter(func(record): return not record.get("stopped", false) and str(record.get("question", "")).strip_edges() != "")
+	all.reverse()
+	return all.slice(0, n)
+
+
 ## The last n answers he marked as not helpful, newest first.
 func recent_unhelpful(n: int) -> Array:
 	var out: Array = []

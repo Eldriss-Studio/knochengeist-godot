@@ -106,6 +106,8 @@ var context_menus: Array = []
 var updates: Node
 var answers := Answers.new()
 var thread: Array = []             # this card's questions and answers, oldest first, for follow-ups
+var walk_turns: Array = []         # kept apart from thread: closing the card for Show me clears thread
+var answer_rated := false
 const THREAD_KEPT := 3
 const THREAD_ANSWER_CHARS := 600
 var answer_record := ""
@@ -238,7 +240,9 @@ func _enter_tree() -> void:
 	ask_box.closed.connect(ask_stream.stop)          # he closed the card: the rest of the answer isn't wanted
 	ask_box.closed.connect(_stop_answering)
 	ask_box.closed.connect(func(): thread.clear())
-	ask_box.rated.connect(func(helped: bool, note: String): answers.rated(answer_record, helped, note))
+	ask_box.rated.connect(func(helped: bool, note: String):
+		answer_rated = true
+		answers.rated(answer_record, helped, note))
 	ask_box.closed.connect(func(): asking_about = "")
 	ask_box.copied.connect(func(): if ask_box.following: answers.used(answer_record, "copies"))
 	ask_box.opened.connect(func(_address: String): if ask_box.following: answers.used(answer_record, "links"))
@@ -389,7 +393,7 @@ func _show_up(up: bool) -> void:
 		if ring.visible:
 			button.tooltip_text += " " + brain.usage_line() + "."
 	var newer := update_to if not up else ""
-	var recent := PackedStringArray(answers.recent(Menu.RECENT).map(func(record): return str(record.get("question", "")).strip_edges()).filter(func(q): return q != ""))
+	var recent := PackedStringArray(answers.asked(Menu.RECENT).map(func(record): return str(record.get("question", "")).strip_edges()))
 	var nearly_out: bool = ring != null and ring.visible and brain != null and not up
 	var used: String = brain.usage_line() if nearly_out else ""
 	var plan: String = brain.menu_line(not nearly_out) if brain else ""
@@ -736,8 +740,7 @@ func _run_claude(system: String, prompt: String, working_note := "") -> void:
 			brain_for = ""
 			_sign_in_checked(NOT_CHECKED)
 		else:
-			walk_ask = 0
-			_note(L.t(NOT_ALLOWED) % Brain.tool_name(), 6.0))
+			walk.ended(walk.REFUSED, L.t(NOT_ALLOWED) % Brain.tool_name(), 6.0))
 	EditorInterface.popup_dialog_centered(_closes_itself(window))
 
 
@@ -795,7 +798,7 @@ func _earlier() -> String:
 
 # A question from Recent questions: its answer again, from this computer, ready for a follow-up.
 func _show_past(i: int) -> void:
-	var found: Array = answers.recent(Menu.RECENT)
+	var found: Array = answers.asked(Menu.RECENT)
 	if i >= found.size():
 		return
 	var record: Dictionary = found[i]
@@ -804,8 +807,11 @@ func _show_past(i: int) -> void:
 	answer_said = str(record.get("question", ""))
 	answer_record = str(record.get("id", ""))
 	answer_plan = []
-	thread = [{"question": answer_said, "answer": str(record.get("answer", ""))}]
-	ask_box.answered(str(record.get("answer", "")).replace("[lb]", "["), false)     # answers kept before version 56 were stored escaped
+	var answer := str(record.get("answer", "")).replace("[lb]", "[")     # answers kept before version 56 were stored escaped
+	thread = [{"question": answer_said, "answer": answer}]
+	answer_rated = false
+	ask_box.prepare_above([], answer_said)
+	ask_box.answered(answer, false)
 	_place_card()
 
 
@@ -1033,6 +1039,7 @@ func _point_came(answer: Dictionary) -> void:
 		if walk.paused:
 			ask_box.close()             # the earlier walk's question no longer stands
 		walk_ask = int(answer["ask"]) if answer.get("ask") != null else 0
+		walk_turns = []
 		walk.fresh()
 		typed_in = {}
 		walk.follow(answer["target"], answer["steps"] if answer.get("steps") is Array else [], answer["closing"] if answer.get("closing") is String else "")
@@ -1071,6 +1078,35 @@ func _note(text: String, seconds: float, working := false) -> void:
 	EditorInterface.get_base_control().add_child(note)
 	note.position = _under_button(note)
 	_free_later(note, seconds)
+
+
+func _walk_ended(reason: String, words: String, seconds: float) -> void:
+	var turns := walk_turns
+	walk_turns = []
+	if turns.is_empty() or not reason in walk.ANSWER_BACK:
+		if words != "":
+			_note(words, seconds)
+		return
+	_answer_back.call_deferred(turns, words, seconds, reason != walk.FINISHED)     # after the Esc that stopped the walk: it would close the card too
+
+
+func _answer_back(turns: Array, words: String, seconds: float, can_show: bool) -> void:
+	if ask_box.visible:
+		if words != "":
+			_note(words, seconds)
+		return
+	thread = turns
+	var newest: Dictionary = turns[-1]
+	_state()
+	answer_reachable = places.has(answer_target) or _first_step_hidden()
+	ask_box.prepare_above(turns.slice(0, -1), str(newest["question"]))
+	ask_box.said_aside = ""
+	ask_box.answered(str(newest["answer"]), can_show and answer_reachable, answer_rated)
+	if str(newest.get("note", "")) != "":
+		ask_box.note(newest["note"], true)
+	if words != "":
+		ask_box.aside(words.replace("[lb]", "["))
+	_place_card()
 
 
 # A walk-through that went off its plan has taken many clicks: the card asks whether it goes on.
@@ -1152,7 +1188,7 @@ func _open_ask() -> bool:
 		return false
 	_hello_not_needed()
 	walk.done_at_pause()            # a new question at a long walk's pause ends that walk
-	walk_ask = 0
+	walk.ended(walk.REPLACED)
 	asking_about = ""
 	thread.clear()
 	_stop_pointing()
@@ -1265,6 +1301,7 @@ func _godot_version() -> String:
 func _ask(said: String) -> void:
 	name_retried = false
 	unchecked = PackedStringArray()
+	ask_box.prepare_above(thread, said)
 	ask_box.thinking()
 	ask_words = ""
 	ask_reply = null
@@ -1329,11 +1366,13 @@ func _answered(reply: Dictionary) -> void:
 	var steps := PackedStringArray(answer_plan.map(func(step): return str(step.get("say", "")) if step is Dictionary else ""))
 	answer_record = answers.added(answer_said, answer_text.strip_edges(), steps, brain.answered_by if not app_up else FROM_THE_PAGE, _version(), Brain.answered_from() if not app_up else FROM_THE_PAGE)
 	thread.append({"question": answer_said, "answer": answer_text.strip_edges()})
+	answer_rated = false
 	_show_up(course_shown)
 	answer_reachable = places.has(answer_target) or _first_step_hidden()
 	ask_box.answered(str(reply.get("answer", "")), answer_reachable)
 	if not unchecked.is_empty():
-		ask_box.note(L.t("I couldn't find %s in your Godot %s, so check that name.") % [", ".join(unchecked), _godot_version()], true)
+		thread[-1]["note"] = L.t("I couldn't find %s in your Godot %s, so check that name.") % [", ".join(unchecked), _godot_version()]
+		ask_box.note(thread[-1]["note"], true)
 	_place_card()
 
 
@@ -1368,8 +1407,7 @@ func _brain_done(whole: String, problem: String) -> void:
 		if walk_ask != ALONE:
 			return
 		if problem != "":
-			walk_ask = 0
-			_note(brain.problem_message(problem), 8.0)
+			walk.ended(walk.PROBLEM, brain.problem_message(problem), 8.0)
 			return
 		var said: String = tags.push(whole) + tags.end()
 		var plan: Dictionary = Tags.plan_of(whole)              # every click left, when it planned them
@@ -1459,7 +1497,9 @@ func _fill(template: String, values: Dictionary) -> String:
 func _show_me() -> void:
 	if not answer_reachable:
 		return
+	var turns := thread.duplicate(true)
 	ask_box.close()
+	walk_turns = turns
 	walk_ask = answer_ask
 	walk_said = answer_said
 	walk_answer = answer_text

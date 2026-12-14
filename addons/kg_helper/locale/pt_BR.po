@@ -934,3 +934,9 @@ msgstr "Isto usa uma solicitação do %s."
 
 msgid "Checking your sign-in…"
 msgstr "Verificando a sua entrada…"
+
+msgid "You asked: %s"
+msgstr "Você perguntou: %s"
+
+msgid "You asked for help without a question"
+msgstr "Você pediu ajuda sem uma pergunta"

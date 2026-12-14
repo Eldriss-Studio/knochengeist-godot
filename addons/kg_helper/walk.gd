@@ -22,6 +22,17 @@ const WALK_MORE := 10            # and how many more each "Keep going" gives
 static var NUMBER := RegEx.create_from_string("(?<![\\w.])-?\\d+(?:\\.\\d+)?(?!\\w)")
 const ALREADY_TYPED_S := 2.5     # a field pointed at again, left alone this long, counts as already typed
 
+const FINISHED := "finished"
+const GAVE_UP := "gave up"
+const CANCELLED := "cancelled"
+const LOST := "lost"
+const REFUSED := "refused"
+const PROBLEM := "problem"
+const DONE_AT_PAUSE := "done at the pause"
+const REPLACED := "replaced"
+const UPGRADE_REQUIRED := "upgrade required"
+const ANSWER_BACK := [FINISHED, GAVE_UP, CANCELLED, LOST, REFUSED, PROBLEM]
+
 var h: Node                      # the plugin: the screen, the notes, the brain and the app link
 var pointers := {}               # a window's id -> the ghost overlay in it
 var walk_ask := 0                # the ask a walk-through started from; 0 when there's none
@@ -227,18 +238,26 @@ func stop_pointing() -> void:
 	switching = false
 
 
+## The one way a walk ends: why, and the ghost's last words about it.
+func ended(reason: String, words := "", seconds := 0.0) -> void:
+	walk_ask = 0
+	h._walk_ended(reason, words, seconds)
+
+
 func _pointed(clicked: bool, cancelled: bool, gave_up: bool, by_key: bool) -> void:
 	if switching:
 		return
-	if walk_ask == 0 or cancelled:
-		walk_ask = 0
+	if walk_ask == 0:
 		_clear_lead()
 		return
+	if cancelled:
+		_clear_lead()
+		ended(CANCELLED)
+		return
 	if gave_up:
-		walk_ask = 0
 		_clear_lead()
 		h.answers.walk_ended(h.answer_record, "stopped")
-		h._note(L.t("I'll stop here. Ask me again anytime."), 8.0)
+		ended(GAVE_UP, L.t("I'll stop here. Ask me again anytime."), 8.0)
 		return
 	if clicked and leading:
 		leading = false                       # he opened the way in: look again for the step itself
@@ -355,9 +374,9 @@ func done_at_pause() -> void:
 	if not paused:
 		return
 	paused = false
-	walk_ask = 0
 	_clear_lead()
 	h.answers.walk_ended(h.answer_record, "stopped")
+	ended(DONE_AT_PAUSE)
 
 
 ## Whether the end of the plan is not the end of the walk: a plan as long as the most that is kept may have
@@ -373,9 +392,8 @@ func _ask_next() -> void:
 	# the clicks were planned ahead: go straight to the next one when it's where the plan said
 	if walk_plan.size() > 0:
 		if walk_i >= walk_plan.size() and not _more_after_the_plan():
-			walk_ask = 0
 			h.answers.walk_ended(h.answer_record, "finished")
-			h._note(walk_closing.replace("[", "[lb]") if walk_closing != "" else L.t("That's it."), 7.0)
+			ended(FINISHED, walk_closing.replace("[", "[lb]") if walk_closing != "" else L.t("That's it."), 7.0)
 			return
 		if walk_i >= walk_plan.size():
 			walk_plan = []                 # its closing line was written for a plan that went on, or before Godot's message
@@ -435,19 +453,18 @@ func _ask_next() -> void:
 	if h.app.ask_next(body):
 		h._note(_cant_find(missing), 60.0, true)
 	else:
-		walk_ask = 0
+		ended(LOST)
 
 
 func next_came(result: int, code: int, reply) -> void:
 	if walk_ask == 0:
 		return
 	if code == HTTPClient.RESPONSE_UPGRADE_REQUIRED:
-		walk_ask = 0
+		ended(UPGRADE_REQUIRED)
 		h.app.refuse()
 		return
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200 or not (reply is Dictionary):
-		walk_ask = 0
-		h._note(L.t("I lost track of where we were. Ask me again with %s.") % Menu.ask_keys(), 6.0)
+		ended(LOST, L.t("I lost track of where we were. Ask me again with %s.") % Menu.ask_keys(), 6.0)
 		return
 	next_reply(reply)
 
@@ -527,10 +544,9 @@ func next_reply(reply: Dictionary) -> void:
 	elif reply.get("target") is String and not Hidden.way_in(reply["target"]).is_empty():
 		begin([{"id": reply["target"], "say": say}], closing)      # one click, on a choice in an open menu
 	else:
-		walk_ask = 0
 		var asked_for_a_click: bool = reply.get("done") != true and (plan.size() > 0 or (reply.get("target") is String and reply["target"] != ""))
 		h.answers.walk_ended(h.answer_record, "stopped" if asked_for_a_click or asked_after_losing_a_step else "finished")
 		if asked_for_a_click:
-			h._note(L.t("I lost track of where we were. Ask me again with %s.") % Menu.ask_keys(), 6.0)
+			ended(LOST, L.t("I lost track of where we were. Ask me again with %s.") % Menu.ask_keys(), 6.0)
 		else:
-			h._note(say if say != "" else L.t("That's it."), 7.0)
+			ended(FINISHED, say if say != "" else L.t("That's it."), 7.0)
