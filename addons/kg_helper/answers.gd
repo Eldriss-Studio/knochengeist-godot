@@ -31,6 +31,16 @@ func rated(id: String, helped: bool, note: String) -> void:
 	_update(id, func(record: Dictionary): record["helped"] = helped; record["note"] = note)
 
 
+## The hints that came with an answer, and how far he opened it: 1 or 2 for a hint, 0 for all of it.
+func hinted(id: String, hints: PackedStringArray, level: int) -> void:
+	_update(id, func(record: Dictionary): record["hints"] = Array(hints); record["hint_level"] = level)
+
+
+## What each planned step points at, in order.
+func planned(id: String, targets: PackedStringArray) -> void:
+	_update(id, func(record: Dictionary): record["targets"] = Array(targets))
+
+
 ## He copied from the answer ("copies") or opened one of its links ("links").
 func used(id: String, how: String) -> void:
 	_update(id, func(record: Dictionary): record[how] = int(record.get(how, 0)) + 1)

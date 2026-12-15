@@ -10,6 +10,8 @@ signal show_me
 signal closed
 signal stopped
 signal more                      # at a long walk's pause, he wants it to go on
+signal another_hint
+signal tell_me
 signal rated(helped: bool, note: String)
 signal copied
 signal opened(address: String)
@@ -45,10 +47,13 @@ var show_button: Button
 var close_button: Button
 var stop_button: Button
 var more_button: Button
+var hint_button: Button
+var tell_button: Button
 var offer_button: Button
 var offering := ""                # what the offer button does, sent with `offered`
 var for_course := false            # opened with the lesson line, so Stop opens it the same way
 var row: HBoxContainer
+var hint_row: HBoxContainer          # Another hint and Tell me, on a line of their own: four buttons are wider than the card
 var following := false             # the box under an answer, for a follow-up
 var rate_row: HBoxContainer        # Did this help? Yes / No, under a finished answer
 var note_row: VBoxContainer        # what was wrong, after No
@@ -125,10 +130,20 @@ func _init() -> void:
 	stop_button.pressed.connect(_stop)
 	more_button = _button(L.t("Keep going"), true)
 	more_button.pressed.connect(func(): more.emit())
+	hint_button = _button(L.t("Another hint"), false)
+	hint_button.pressed.connect(func(): another_hint.emit())
+	tell_button = _button(L.t("Tell me"), false)
+	tell_button.pressed.connect(func(): tell_me.emit())
 	offer_button = _button("", true)
 	offer_button.pressed.connect(func(): offered.emit(offering))
 	for b in [ask_button, show_button, more_button, offer_button, stop_button, close_button]:
 		row.add_child(b)
+	hint_row = HBoxContainer.new()
+	hint_row.add_theme_constant_override("separation", int(8 * s))
+	hint_row.add_child(hint_button)
+	hint_row.add_child(tell_button)
+	hint_row.visible = false
+	add_child(hint_row)
 	add_child(row)
 	rate_row = HBoxContainer.new()
 	rate_row.add_theme_constant_override("separation", int(8 * s))
@@ -297,8 +312,21 @@ func waiting() -> void:
 
 
 func saying(so_far: String) -> void:
+	_coming_in(_rendered(so_far))
+
+
+## The first hint is in while the rest of the reply still comes.
+func hinting(hint: String) -> void:
+	_coming_in(_hint_words(hint, 1))
+
+
+func _hint_words(hint: String, number: int) -> String:
+	return QUIET_WORDS % (L.t("Hint %d") % number) + "\n" + _rendered(hint)
+
+
+func _coming_in(text: String) -> void:
 	var clicks_coming := working_out
-	_show(_rendered(so_far) + (QUIET % L.t(CLICKS) if clicks_coming else ""), false, false, false, true)
+	_show(text + (QUIET % L.t(CLICKS) if clicks_coming else ""), false, false, false, true)
 	working_out = clicks_coming
 	close_button.visible = false
 	stop_button.visible = true
@@ -325,7 +353,19 @@ func _stop() -> void:
 
 
 func answered(answer: String, can_show: bool, rated := false) -> void:
-	_show(_rendered(answer), false, can_show, true, true)
+	_answer_shown(_rendered(answer), can_show, rated)
+
+
+## A hint in place of the answer: he asks for the next one, or for the answer itself.
+func hinted(hint: String, number: int, can_show: bool, another: bool, rated := false) -> void:
+	_answer_shown(_hint_words(hint, number), can_show, rated)
+	hint_button.visible = another
+	hint_row.visible = true
+	_fit()
+
+
+func _answer_shown(text: String, can_show: bool, rated: bool) -> void:
+	_show(text, false, can_show, true, true)
 	rate_row.visible = not rated
 	following = true
 	field.placeholder_text = L.t("Ask a follow-up…")
@@ -488,7 +528,7 @@ func _link_focus() -> void:
 	if field.visible and not following:
 		ring.append(field)
 	ring.append(words)
-	for b in row.get_children():
+	for b in (hint_row.get_children() if hint_row.visible else []) + row.get_children():
 		if (b as Control).visible:
 			ring.append(b)
 	for part in [rate_row, note_row]:
@@ -530,6 +570,7 @@ func _show(text: String, asking: bool, can_show: bool, keeps_aside := false, wit
 	show_button.visible = can_show
 	stop_button.visible = false
 	more_button.visible = false
+	hint_row.visible = false
 	offer_button.visible = false
 	offering = ""
 	close_button.text = L.t("Close")
@@ -554,7 +595,10 @@ func _fit() -> void:
 		rating.reset_size()
 		if rating == note_row:
 			rating.size.x = wide
-	under = (field_h + gap if field.visible else 0.0) + row.size.y + gap + (rating.size.y + gap if rating else 0.0)
+	if hint_row.visible:
+		hint_row.reset_size()
+	var hints_h := hint_row.size.y + gap if hint_row.visible else 0.0
+	under = (field_h + gap if field.visible else 0.0) + hints_h + row.size.y + gap + (rating.size.y + gap if rating else 0.0)
 	tallest = get_parent_area_size().y - position.y - BOTTOM_MARGIN * s
 	super()
 	var y := pad.y + words.size.y + gap
@@ -562,6 +606,9 @@ func _fit() -> void:
 		field.position = Vector2(pad.x, y)
 		field.size = Vector2(wide, field_h)
 		y += field_h + gap
+	if hint_row.visible:
+		hint_row.position = Vector2(pad.x, y)
+		y += hints_h
 	row.position = Vector2(pad.x, y)
 	y += row.size.y + gap
 	if rating:

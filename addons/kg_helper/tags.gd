@@ -1,16 +1,21 @@
 @tool
 extends RefCounted
 # Takes the tags meant for the helper out of an answer, as the course app does (course/src/lib/
-# point-tag.ts and planOf in stuck.ts): `[POINT:<id>]`, `[STEP:<id>|<say>]` and `[DONE|<say>]`.
+# point-tag.ts and planOf in stuck.ts): `[POINT:<id>]`, `[STEP:<id>|<say>]` and `[DONE|<say>]`. The helper's
+# own `[HINT|<say>]` comes out the same way and is kept in `hints`.
 # While the answer streams, text that could still turn into a tag waits for the next piece.
 
-const OPENERS := ["[POINT:", "[STEP:", "[DONE"]
+const HINT := "[HINT|"
+const OPENERS := ["[POINT:", "[STEP:", "[DONE", HINT]
 const LONGEST := 200
+const HINT_LONGEST := 600
+const MAX_HINTS := 2
 const MAX_STEPS := 15
 
 var held := ""
 var point := ""
 var has_clicks := false
+var hints := PackedStringArray()
 
 
 func push(piece: String) -> String:
@@ -37,16 +42,21 @@ func _drain(final: bool) -> String:
 		for o in OPENERS:
 			if held.begins_with(o):
 				opener = o
-		if opener != "" and close > 0 and close <= LONGEST and not held.substr(0, close).contains("\n"):
-			if opener == "[POINT:" and point == "":
-				point = held.substr(opener.length(), close - opener.length()).strip_edges()
-			if opener != "[DONE":
+		var longest := HINT_LONGEST if opener == HINT else LONGEST
+		if opener != "" and close > 0 and close <= longest and not held.substr(0, close).contains("\n"):
+			var inside := held.substr(opener.length(), close - opener.length()).strip_edges()
+			if opener == HINT:
+				if inside != "" and hints.size() < MAX_HINTS:
+					hints.append(inside)
+			elif opener == "[POINT:" and point == "":
+				point = inside
+			if opener != "[DONE" and opener != HINT:
 				has_clicks = true
 			held = held.substr(close + 1)
 			continue
 		var could_be := false
 		if opener != "":
-			could_be = close < 0 and held.length() <= LONGEST and not held.contains("\n")
+			could_be = close < 0 and held.length() <= longest and not held.contains("\n")
 		else:
 			for o in OPENERS:
 				if o.begins_with(held):

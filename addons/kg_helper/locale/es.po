@@ -877,3 +877,18 @@ msgstr "Pediste ayuda sin una pregunta"
 
 msgid "With the course page open, answers come from it."
 msgstr "Con la página del curso abierta, las respuestas vienen de ella."
+
+msgid "Another hint"
+msgstr "Otra pista"
+
+msgid "Tell me"
+msgstr "Dímelo"
+
+msgid "Hints first"
+msgstr "Pistas primero"
+
+msgid "Cartridge gives a hint before the full answer, so you can work it out yourself. \"Tell me\" always gives the full answer."
+msgstr "Cartridge te da una pista antes de la respuesta completa, para que lo resuelvas tú. \"Dímelo\" siempre da la respuesta completa."
+
+msgid "Hint %d"
+msgstr "Pista %d"

@@ -144,6 +144,9 @@ msgstr ""
 msgid "Another address"
 msgstr ""
 
+msgid "Another hint"
+msgstr ""
+
 msgid "Another model…"
 msgstr ""
 
@@ -175,6 +178,9 @@ msgid "Asking Godot %s for its built-in help…"
 msgstr ""
 
 msgid "Cancel"
+msgstr ""
+
+msgid "Cartridge gives a hint before the full answer, so you can work it out yourself. \"Tell me\" always gives the full answer."
 msgstr ""
 
 msgid "Cartridge jumps to where it points instead of flying. It stays still while it thinks."
@@ -349,6 +355,12 @@ msgid "Heads up: you've used %d%% of your %s. It resets %s."
 msgstr ""
 
 msgid "High (thinks longest, answers slowest)"
+msgstr ""
+
+msgid "Hint %d"
+msgstr ""
+
+msgid "Hints first"
 msgstr ""
 
 msgid "I can't find %s on your screen. I'll look for another way."
@@ -631,6 +643,9 @@ msgid "Step %d of %d:"
 msgstr ""
 
 msgid "Stop"
+msgstr ""
+
+msgid "Tell me"
 msgstr ""
 
 msgid "Thanks."

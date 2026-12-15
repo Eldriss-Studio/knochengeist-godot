@@ -5,6 +5,7 @@ const L := preload("l10n.gd")
 
 const Brain := preload("brain.gd")
 const Updates := preload("updates.gd")
+const Hints := preload("hints.gd")
 const Menu := preload("menu.gd")
 const Sources := preload("sources.gd")
 const Keys := preload("keys.gd")
@@ -86,6 +87,7 @@ var where_heading: Label
 var choosing := false             # nothing picked yet: the list says Pick one…, and the rest waits for his choice
 var waiting: Dictionary = {}       # what the rest of the AI part showed, kept while he picks
 var less_motion: CheckBox
+var hints_first: CheckBox
 var check_updates: CheckBox
 var pick: EditorFileDialog
 var scroll: ScrollContainer
@@ -214,10 +216,15 @@ func _init(brain = null, claude_state := "", docs = null) -> void:
 	check_updates.text = L.t("Check for updates")
 	check_updates.button_pressed = Updates.on()
 	check_updates.tooltip_text = L.t("Once a day, Knochengeist checks GitHub for a new version. If there is one, it shows in Cartridge's menu. Nothing installs unless you choose it.")
+	hints_first = CheckBox.new()
+	hints_first.text = L.t("Hints first")
+	hints_first.button_pressed = Hints.on()
+	hints_first.tooltip_text = L.t("Cartridge gives a hint before the full answer, so you can work it out yourself. \"Tell me\" always gives the full answer.")
 	var options := HBoxContainer.new()          # two self-explaining switches, one line; the details are in their tooltips
 	options.add_theme_constant_override("separation", int(GAP * 3 * s))
 	options.add_child(less_motion)
 	options.add_child(check_updates)
+	options.add_child(hints_first)
 	box.add_child(_heading(L.t("Options")))
 	box.add_child(options)
 	content = box
@@ -227,7 +234,7 @@ func _init(brain = null, claude_state := "", docs = null) -> void:
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(box)
 	add_child(scroll)
-	for b in [change, automatic, less_motion, check_updates, remove_key, get_ok_button(), cancel_button]:
+	for b in [change, automatic, less_motion, check_updates, hints_first, remove_key, get_ok_button(), cancel_button]:
 		_named(b)
 	confirmed.connect(_save)
 	if choosing:
@@ -673,6 +680,7 @@ func _save() -> void:
 	settings.set_setting(Brain.TOOL_SETTING, picked.ID)
 	settings.set_setting(Brain.LESS_MOTION_SETTING, less_motion.button_pressed)
 	settings.set_setting(Updates.SETTING, check_updates.button_pressed)
+	settings.set_setting(Hints.SETTING, hints_first.button_pressed)
 
 
 # The class reference index: what it's doing now, a bar while it builds, and Try again if it failed.

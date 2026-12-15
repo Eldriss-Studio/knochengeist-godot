@@ -32,6 +32,7 @@ const Settings := preload("settings.gd")
 const Context := preload("context.gd")
 const Updates := preload("updates.gd")
 const Answers := preload("answers.gd")
+const Hints := preload("hints.gd")
 const Names := preload("names.gd")
 const Errors := preload("errors.gd")
 const Manual := preload("manual.gd")
@@ -150,6 +151,10 @@ var ask_words := ""
 var ask_reply = null             # the answer's last line: { ask, answer, steps, closing }, or why it couldn't
 var answer_ask := 0              # the last answer's id and the target it named
 var answer_target := ""
+var answer_seen: Hints           # how much of the last answer he has opened
+var answer_can_show := false     # Show me is offered with the answer as the card shows it now
+var hints_asked := false         # this question went out with the words that ask for hints
+var hint_showing := false        # the first hint is on the card while the rest still comes
 var answer_reachable := false    # Show me can lead to its first click: on screen, or in a menu, tab or section
 var project := ""
 var ghost: Texture2D
@@ -225,6 +230,7 @@ func _enter_tree() -> void:
 	Brain.offer_settings()
 	Menu.offer_shortcut()
 	Updates.offer_setting()
+	Hints.offer_setting()
 	brain = Brain.new()
 	brain.piece.connect(_brain_piece)
 	brain.done.connect(_brain_done)
@@ -237,6 +243,12 @@ func _enter_tree() -> void:
 	ask_box.mascot = ghost
 	ask_box.asked.connect(_ask)
 	ask_box.show_me.connect(_show_me)
+	ask_box.another_hint.connect(func():
+		answer_seen.another()
+		_opened_more())
+	ask_box.tell_me.connect(func():
+		answer_seen.tell()
+		_opened_more())
 	ask_box.closed.connect(ask_stream.stop)          # he closed the card: the rest of the answer isn't wanted
 	ask_box.closed.connect(_stop_answering)
 	ask_box.closed.connect(func(): thread.clear())
@@ -796,6 +808,29 @@ func _earlier() -> String:
 	return "\n".join(lines) + "\n"
 
 
+# The answer as far as he has opened it: the hint he is on, or all of it.
+func _show_answer(whole: String) -> void:
+	if answer_seen == null or answer_seen.full():
+		ask_box.answered(whole, answer_can_show, answer_rated)
+	else:
+		ask_box.hinted(answer_seen.hint(), answer_seen.level, answer_can_show, answer_seen.has_another(), answer_rated)
+
+
+# He asked for the next hint or for the answer: the card, the record and the next follow-up go by it.
+func _opened_more() -> void:
+	var typed: String = ask_box.field.text
+	answers.hinted(answer_record, answer_seen.hints, answer_seen.level)
+	if not thread.is_empty():
+		thread[-1]["answer"] = answer_seen.seen()
+	_show_answer(answer_seen.answer)
+	if not thread.is_empty() and str(thread[-1].get("note", "")) != "":
+		ask_box.note(thread[-1]["note"], true)
+	ask_box.field.text = typed
+	if ask_box.get_viewport().gui_get_focus_owner() == null:
+		ask_box.words.grab_focus()
+	_place_card()
+
+
 # A question from Recent questions: its answer again, from this computer, ready for a follow-up.
 func _show_past(i: int) -> void:
 	var found: Array = answers.asked(Menu.RECENT)
@@ -808,10 +843,13 @@ func _show_past(i: int) -> void:
 	answer_record = str(record.get("id", ""))
 	answer_plan = []
 	var answer := str(record.get("answer", "")).replace("[lb]", "[")     # answers kept before version 56 were stored escaped
-	thread = [{"question": answer_said, "answer": answer}]
+	answer_text = answer
+	answer_seen = Hints.new(PackedStringArray(record.get("hints", [])), answer, int(record.get("hint_level", Hints.FULL)))
+	thread = [{"question": answer_said, "answer": answer_seen.seen()}]
 	answer_rated = false
+	answer_can_show = false
 	ask_box.prepare_above([], answer_said)
-	ask_box.answered(answer, false)
+	_show_answer(answer)
 	_place_card()
 
 
@@ -1101,7 +1139,8 @@ func _answer_back(turns: Array, words: String, seconds: float, can_show: bool) -
 	answer_reachable = places.has(answer_target) or _first_step_hidden()
 	ask_box.prepare_above(turns.slice(0, -1), str(newest["question"]))
 	ask_box.said_aside = ""
-	ask_box.answered(str(newest["answer"]), can_show and answer_reachable, answer_rated)
+	answer_can_show = can_show and answer_reachable
+	_show_answer(str(newest["answer"]))
 	if str(newest.get("note", "")) != "":
 		ask_box.note(newest["note"], true)
 	if words != "":
@@ -1314,7 +1353,9 @@ func _ask(said: String) -> void:
 		var about := ("\n" + asking_about + "\n") if asking_about != "" else ""
 		about += _from_the_docs(said + "\n" + asking_about) + _from_the_manual(said)
 		asking_about = ""
-		ask_sent = [_prompt("godot"), _screen(_state(), "plan") + about + earlier + "\nTheir question: " + (said.strip_edges() if said.strip_edges() != "" else "They are stuck, and did not say on what.")]
+		hints_asked = Hints.on()
+		hint_showing = false
+		ask_sent = [_prompt("godot") + (" " + _prompt(Hints.WORDS) if hints_asked else ""), _screen(_state(), "plan") + about + earlier + "\nTheir question: " + (said.strip_edges() if said.strip_edges() != "" else "They are stuck, and did not say on what.")]
 		_run_claude(ask_sent[0], ask_sent[1])
 		return
 	var from_docs := _from_the_docs(said + "\n" + asking_about)
@@ -1365,11 +1406,17 @@ func _answered(reply: Dictionary) -> void:
 	answer_target = _find(str(answer_plan[0].get("id", ""))) if answer_plan.size() > 0 else ""
 	var steps := PackedStringArray(answer_plan.map(func(step): return str(step.get("say", "")) if step is Dictionary else ""))
 	answer_record = answers.added(answer_said, answer_text.strip_edges(), steps, brain.answered_by if not app_up else FROM_THE_PAGE, _version(), Brain.answered_from() if not app_up else FROM_THE_PAGE)
-	thread.append({"question": answer_said, "answer": answer_text.strip_edges()})
+	answer_seen = Hints.new(reply.get("hints", PackedStringArray()), answer_text.strip_edges())
+	if not answer_seen.full():
+		answers.hinted(answer_record, answer_seen.hints, answer_seen.level)
+	if not answer_plan.is_empty():
+		answers.planned(answer_record, PackedStringArray(answer_plan.map(func(step): return str(step.get("id", "")) if step is Dictionary else "")))
+	thread.append({"question": answer_said, "answer": answer_seen.seen()})
 	answer_rated = false
 	_show_up(course_shown)
 	answer_reachable = places.has(answer_target) or _first_step_hidden()
-	ask_box.answered(str(reply.get("answer", "")), answer_reachable)
+	answer_can_show = answer_reachable
+	_show_answer(answer_text)
 	if not unchecked.is_empty():
 		thread[-1]["note"] = L.t("I couldn't find %s in your Godot %s, so check that name.") % [", ".join(unchecked), _godot_version()]
 		ask_box.note(thread[-1]["note"], true)
@@ -1390,9 +1437,15 @@ func _brain_piece(piece: String) -> void:
 	var words: String = tags.push(piece)
 	if tags.has_clicks:
 		ask_box.preparing()
+	ask_words += words
+	if not tags.hints.is_empty():
+		if not hint_showing:
+			hint_showing = true
+			ask_box.hinting(tags.hints[0])
+			_place_card()
+		return
 	if words == "":
 		return
-	ask_words += words
 	ask_box.saying(ask_words)
 	_place_card()
 
@@ -1432,9 +1485,11 @@ func _brain_done(whole: String, problem: String) -> void:
 	var steps: Array = plan["steps"]
 	if steps.is_empty() and tags.point != "":
 		steps = [{"id": tags.point, "say": ""}]
-	if _names_wrong(ask_words + "\n" + "\n".join(steps.map(func(step): return str(step.get("say", ""))))):
+	if _names_wrong(ask_words + "\n" + "\n".join(tags.hints) + "\n" + "\n".join(steps.map(func(step): return str(step.get("say", ""))))):
 		return
-	_answered({"ask": ALONE, "answer": ask_words.strip_edges(), "steps": steps, "closing": plan["closing"]})
+	if hints_asked and tags.hints.is_empty():
+		Brain.log_line(Hints.NONE_CAME)
+	_answered({"ask": ALONE, "answer": ask_words.strip_edges(), "steps": steps, "closing": plan["closing"], "hints": tags.hints})
 
 
 # The name check: Godot names in the answer that his Godot doesn't have. The first time, asks again
@@ -1457,6 +1512,7 @@ func _names_wrong(said: String) -> bool:
 	lines.append("Answer their question again, with names from their Godot.")
 	ask_words = ""
 	tags = Tags.new()
+	hint_showing = false
 	brain_for = "ask"
 	ask_box.working_out = false
 	ask_box.saying(L.t("Checking a name against your Godot…"))

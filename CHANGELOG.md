@@ -2,6 +2,10 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 83
+
+- **Cartridge gives a hint first.** Cartridge now shows a small hint before the full answer. Press "Tell me" to get the full answer, or turn hints off in Settings > Options.
+
 ## Version 82
 
 - **OpenRouter now starts with the Free Models Router.** If you use OpenRouter and have not picked a model, Cartridge now uses OpenRouter's "Free Models Router". It picks a free model for each question, so the old failure about "the model set in Settings" should not come back. If OpenRouter refuses a model, the card now has a "Settings…" button that opens the list.
