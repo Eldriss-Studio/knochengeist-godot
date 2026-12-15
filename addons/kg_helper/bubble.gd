@@ -38,6 +38,8 @@ var held := 0.0                   # how long the first line stays before the mut
 var muttered := 0                 # which mutter shows, counted from muse_from; -1 for the first line
 var muse_from := 0
 var late_after_s := float(OS.get_environment("KG_HELPER_ALMOST_S")) if OS.get_environment("KG_HELPER_ALMOST_S") != "" else LATE_AFTER_S
+var above_room := 0.0            # room kept above the words (ask.gd puts his question there while it thinks)
+var beside := 0.0                # room kept right of the words (ask.gd puts Stop there while it thinks)
 var under := 0.0                 # room kept under the words (ask.gd puts its field and buttons there)
 var tallest := INF
 
@@ -121,14 +123,14 @@ func show_part(ratio: float) -> void:
 
 func _fit() -> void:
 	var pad := Vector2(14, 10) * s
-	words.position = pad + (Vector2(40 * s, 0) if musing and mascot else Vector2.ZERO)
+	words.position = pad + Vector2(40 * s if musing and mascot else 0.0, above_room)
 	words.size = Vector2(wide, 0)
-	var room := maxf(tallest - pad.y * 2.0 - under, 40 * s)
+	var room := maxf(tallest - pad.y * 2.0 - under - above_room, 40 * s)
 	words.scroll_active = words.get_content_height() > room
 	words.size.y = minf(words.get_content_height(), room)
-	size = words.size + pad * 2.0 + Vector2(40 * s if musing and mascot else 0.0, under)
+	size = words.size + pad * 2.0 + Vector2((40 * s if musing and mascot else 0.0) + beside, under + above_room)
 	if musing:
-		size.y = maxf(size.y, 52 * s + under)
+		size.y = maxf(size.y, 52 * s + under + above_room)
 	if size != framed_for:
 		framed_for = size
 		frame = _carve(size)
@@ -170,6 +172,6 @@ func _draw() -> void:
 	if musing and mascot:
 		var big := 34.0 * s
 		var still := preload("brain.gd").less_motion()
-		draw_set_transform(Vector2(12 * s + big * 0.5, 10 * s + big * 0.5 + (0.0 if still else sin(mused * 3.0) * 3.0 * s)), 0.0 if still else sin(mused * 1.5) * 0.18, Vector2.ONE)
+		draw_set_transform(Vector2(12 * s + big * 0.5, 10 * s + above_room + big * 0.5 + (0.0 if still else sin(mused * 3.0) * 3.0 * s)), 0.0 if still else sin(mused * 1.5) * 0.18, Vector2.ONE)
 		draw_texture_rect(mascot, Rect2(-Vector2(big, big) * 0.5, Vector2(big, big)), false)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

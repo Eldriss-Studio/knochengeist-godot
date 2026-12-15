@@ -2,6 +2,10 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 84
+
+- **The hint card and the thinking card are quieter.** On a hint, only "Another hint" and "Show me" have an outline, and "Tell me" and "Close" are plain text. While Cartridge thinks, the card shows your question, and "Stop" is plain text. Quiet grey text is easier to read.
+
 ## Version 83
 
 - **Cartridge gives a hint first.** Cartridge now shows a small hint before the full answer. Press "Tell me" to get the full answer, or turn hints off in Settings > Options.

@@ -4,6 +4,9 @@ msgstr ""
 "Language: es\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "%d s"
+msgstr "%d s"
+
 msgid "%s is installed. Your first question checks that you're signed in."
 msgstr "%s está instalado. Tu primera pregunta comprueba que hayas iniciado sesión."
 
@@ -297,6 +300,9 @@ msgstr "Cartridge salta adonde señala en vez de volar. Se queda quieto mientras
 
 msgid "Cartridge uses these Godot docs to check its answers. They're saved on this computer."
 msgstr "Cartridge usa esta documentación de Godot para comprobar sus respuestas. Está guardada en esta computadora."
+
+msgid "The full answer. Nothing new is sent."
+msgstr "La respuesta completa. No se envía nada nuevo."
 
 msgid "The update couldn't be installed, so nothing changed."
 msgstr "No se pudo instalar la actualización, así que no cambió nada."
@@ -652,6 +658,9 @@ msgstr "Clave de %s"
 
 msgid "A key is saved in this computer's keychain. Paste a new one to replace it."
 msgstr "Hay una clave guardada en el llavero de este equipo. Pega una nueva para reemplazarla."
+
+msgid "A sharper hint. Nothing new is sent."
+msgstr "Una pista más directa. No se envía nada nuevo."
 
 msgid "Your key is kept in this computer's keychain, never in Godot's settings."
 msgstr "Tu clave se guarda en el llavero de este equipo, nunca en los ajustes de Godot."

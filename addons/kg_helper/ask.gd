@@ -28,8 +28,15 @@ const CODE_FONT_SIZE := 15
 const LIVE_OFF := 0
 const LIVE_POLITE := 1
 const EDGE := 8.0                   # the least room between a dragged card and the window's edge
-const QUIET_WORDS := "[color=#1c221d99]%s[/color]"
+const QUIET_HEX := "1c221db3"      # ink at 70%: 4.5:1 on the card needs at least that
+const QUIET_WORDS := "[color=#" + QUIET_HEX + "]%s[/color]"
 const QUIET := "\n" + QUIET_WORDS
+enum Look { MAIN, OUTLINED, QUIET }
+const SHARPER := "A sharper hint. Nothing new is sent."
+const WHOLE := "The full answer. Nothing new is sent."
+const WAITED := "%d s"
+const WAITED_AFTER_S := 8.0
+const ASKED_LINES := 3
 const ASKED := "You asked: %s"
 const NO_QUESTION := "You asked for help without a question"
 
@@ -53,7 +60,11 @@ var offer_button: Button
 var offering := ""                # what the offer button does, sent with `offered`
 var for_course := false            # opened with the lesson line, so Stop opens it the same way
 var row: HBoxContainer
-var hint_row: HBoxContainer          # Another hint and Tell me, on a line of their own: four buttons are wider than the card
+var hint_gap: Control                # holds Another hint's place once the hints are out, so Tell me never moves under his pointer
+var to_the_right: Control            # pushes Close to the row's right end under a hint or an answer
+var asked_label: Label               # his question, above the thinking
+var waited_label: Label              # the seconds of a long wait
+var heading := false                 # the card thinks: his question is a line above the words, Stop at their right
 var following := false             # the box under an answer, for a follow-up
 var rate_row: HBoxContainer        # Did this help? Yes / No, under a finished answer
 var note_row: VBoxContainer        # what was wrong, after No
@@ -64,6 +75,10 @@ var came_from: Control
 var shown := ""                    # the card's own words, without the aside
 var above := ""
 var coming_above := ""
+var asked_now := ""                # his question, for the line above the thinking
+var waited := 0.0
+var waited_room := 0.0
+var waited_after_s := float(OS.get_environment("KG_HELPER_WAITED_S")) if OS.get_environment("KG_HELPER_WAITED_S") != "" else WAITED_AFTER_S
 var coming_codes := PackedStringArray()
 var said_aside := ""
 var working_out := false
@@ -120,31 +135,40 @@ func _init() -> void:
 	add_child(field)
 	row = HBoxContainer.new()
 	row.add_theme_constant_override("separation", int(8 * s))
-	ask_button = _button(L.t("Ask"), true)
+	ask_button = _button(L.t("Ask"), Look.MAIN)
 	ask_button.pressed.connect(func(): asked.emit(field.text))
-	show_button = _button(L.t("Show me"), true)
+	show_button = _button(L.t("Show me"), Look.MAIN)
 	show_button.pressed.connect(func(): show_me.emit())
-	close_button = _button(L.t("Close"), false)
+	close_button = _button(L.t("Close"), Look.OUTLINED)
 	close_button.pressed.connect(close)
-	stop_button = _button(L.t("Stop"), false)
+	stop_button = _button(L.t("Stop"), Look.QUIET)
 	stop_button.pressed.connect(_stop)
-	more_button = _button(L.t("Keep going"), true)
+	more_button = _button(L.t("Keep going"), Look.MAIN)
 	more_button.pressed.connect(func(): more.emit())
-	hint_button = _button(L.t("Another hint"), false)
+	hint_button = _button(L.t("Another hint"), Look.OUTLINED)
+	hint_button.tooltip_text = L.t(SHARPER)
 	hint_button.pressed.connect(func(): another_hint.emit())
-	tell_button = _button(L.t("Tell me"), false)
+	tell_button = _button(L.t("Tell me"), Look.QUIET)
+	tell_button.tooltip_text = L.t(WHOLE)
 	tell_button.pressed.connect(func(): tell_me.emit())
-	offer_button = _button("", true)
+	offer_button = _button("", Look.MAIN)
 	offer_button.pressed.connect(func(): offered.emit(offering))
-	for b in [ask_button, show_button, more_button, offer_button, stop_button, close_button]:
+	hint_gap = Control.new()
+	hint_gap.custom_minimum_size = hint_button.get_combined_minimum_size()
+	hint_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	to_the_right = Control.new()
+	to_the_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	to_the_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for b in [ask_button, hint_button, hint_gap, show_button, more_button, offer_button, tell_button, to_the_right, stop_button, close_button]:
 		row.add_child(b)
-	hint_row = HBoxContainer.new()
-	hint_row.add_theme_constant_override("separation", int(8 * s))
-	hint_row.add_child(hint_button)
-	hint_row.add_child(tell_button)
-	hint_row.visible = false
-	add_child(hint_row)
 	add_child(row)
+	asked_label = _quiet_label("")
+	asked_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	asked_label.max_lines_visible = ASKED_LINES
+	asked_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	add_child(asked_label)
+	waited_label = _quiet_label("")
+	add_child(waited_label)
 	rate_row = HBoxContainer.new()
 	rate_row.add_theme_constant_override("separation", int(8 * s))
 	rate_row.add_child(_quiet_label(L.t("Did this help?")))
@@ -176,7 +200,7 @@ func _init() -> void:
 	note_field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	note_field.text_submitted.connect(func(text: String): _rated(false, text))
 	note_line.add_child(note_field)
-	var send := _button(L.t("Send"), false)
+	var send := _button(L.t("Send"), Look.OUTLINED)
 	send.pressed.connect(func(): _rated(false, note_field.text))
 	note_line.add_child(send)
 	note_row.add_child(note_line)
@@ -189,7 +213,8 @@ func _init() -> void:
 func _quiet_label(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_color_override("font_color", Color(INK, 0.65))
+	label.add_theme_color_override("font_color", Color.html(QUIET_HEX))
+	label.add_theme_stylebox_override("normal", StyleBoxEmpty.new())     # the editor's own label has side margins: off the card's left edge
 	label.add_theme_font_size_override("font_size", int(SMALL_LETTERS * s))
 	if _font(450):
 		label.add_theme_font_override("font", _font(450))
@@ -197,37 +222,62 @@ func _quiet_label(text: String) -> Label:
 
 
 func _rating_button(text: String, said: String) -> Button:
-	var b := _button(text, false, true)
+	var b := _button(text, Look.OUTLINED, true)
 	b.accessibility_name = said
 	b.tooltip_text = L.t(KEPT_HERE)
 	return b
 
 
 # Buttons are in the readable serif, never blackletter: oxblood for the main one, an outline for the rest.
-func _button(text: String, main: bool, small := false) -> Button:
+func _button(text: String, look: Look, small := false) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.accessibility_name = text
+	b.set_meta("small", small)
+	b.add_theme_font_size_override("font_size", int((SMALL_LETTERS if small else 16) * s))
+	_dress(b, look)
+	return b
+
+
+# One button's look. The same button can change it: Show me is the main one under an answer, not under a hint.
+func _dress(b: Button, look: Look) -> void:
+	if b.get_meta("look", -1) == look:
+		return
+	b.set_meta("look", look)
+	var main := look == Look.MAIN
+	var line := 0 if look == Look.QUIET else int(round(1.5 * s))
 	var box := StyleBoxFlat.new()
 	box.bg_color = OXBLOOD if main else Color(0, 0, 0, 0)
 	box.border_color = OXBLOOD if main else INK
-	box.set_border_width_all(int(round(1.5 * s)))
-	var inside := (Vector2(8, 2) if small else Vector2(14, 4)) * s
+	box.set_border_width_all(line)
+	var inside := (Vector2(8, 2) if b.get_meta("small") or look == Look.QUIET else Vector2(14, 4)) * s
 	box.content_margin_left = inside.x
 	box.content_margin_right = inside.x
-	box.content_margin_top = inside.y
-	box.content_margin_bottom = inside.y
+	box.content_margin_top = 4 * s if look == Look.QUIET and not b.get_meta("small") else inside.y      # as tall as its outlined neighbours
+	box.content_margin_bottom = box.content_margin_top
 	var over: StyleBoxFlat = box.duplicate()
 	over.bg_color = OXBLOOD.lightened(0.12) if main else Color(INK, 0.08)
+	var down: StyleBoxFlat = box.duplicate()
+	down.bg_color = OXBLOOD.darkened(0.18) if main else Color(INK, 0.2)
 	b.add_theme_stylebox_override("normal", box)
 	b.add_theme_stylebox_override("hover", over)
-	b.add_theme_stylebox_override("pressed", over)
+	b.add_theme_stylebox_override("pressed", down)
 	for color in ["font_color", "font_hover_color", "font_pressed_color"]:
 		b.add_theme_color_override(color, BONE if main else INK)
-	b.add_theme_font_size_override("font_size", int((SMALL_LETTERS if small else 16) * s))
-	if _font(750):
-		b.add_theme_font_override("font", _font(750))
-	return b
+	var weight := 600 if look == Look.QUIET else 750
+	if _font(weight):
+		b.add_theme_font_override("font", _font(weight))
+
+
+# The hint's own actions, and which action is the loud one. Under a hint none is filled: Show me and Tell me
+# both give the answer away, so the hint stays the loudest thing on the card. Once the hints are out, Another
+# hint's place stays empty, so Tell me never moves under his pointer.
+func _dress_actions(under_a_hint: bool, another := false) -> void:
+	hint_button.visible = under_a_hint and another
+	hint_gap.visible = under_a_hint and not another
+	tell_button.visible = under_a_hint
+	_dress(show_button, Look.OUTLINED if under_a_hint else Look.MAIN)
+	_dress(close_button, Look.QUIET if under_a_hint else Look.OUTLINED)
 
 
 ## Opens ready for a question.
@@ -291,6 +341,7 @@ func prepare_above(earlier: Array, question: String) -> void:
 			coming_above += "\n" + str(turn["note"]).replace("[", "[lb]")
 		coming_above += "\n\n"
 	coming_above += _asked_line(question)
+	asked_now = question.strip_edges().replace("\n", " ")
 
 
 func _asked_line(question: String) -> String:
@@ -302,7 +353,15 @@ func thinking() -> void:
 	_show("", false, false)
 	close_button.visible = false
 	stop_button.visible = true
+	heading = true
+	waited = 0.0
+	asked_label.text = L.t(ASKED) % asked_now if asked_now != "" else L.t(NO_QUESTION)
+	asked_label.visible = true
 	_quiet_until_done()
+	waited_label.text = L.t(WAITED) % 888
+	waited_room = _one_line(waited_label)
+	waited_label.text = ""
+	wide = maxf(_widest_musing(), minf(_one_line(asked_label), 300 * s) - 40 * s - stop_button.get_combined_minimum_size().x - waited_room - 16 * s)
 	muse()
 	_keep_keyboard()
 
@@ -321,7 +380,7 @@ func hinting(hint: String) -> void:
 
 
 func _hint_words(hint: String, number: int) -> String:
-	return QUIET_WORDS % (L.t("Hint %d") % number) + "\n" + _rendered(hint)
+	return QUIET_WORDS % (L.t("Hint %d") % number + ":") + " " + _rendered(hint)
 
 
 func _coming_in(text: String) -> void:
@@ -353,20 +412,21 @@ func _stop() -> void:
 
 
 func answered(answer: String, can_show: bool, rated := false) -> void:
-	_answer_shown(_rendered(answer), can_show, rated)
+	_answer_shown(_rendered(answer), can_show, not rated)
 
 
 ## A hint in place of the answer: he asks for the next one, or for the answer itself.
-func hinted(hint: String, number: int, can_show: bool, another: bool, rated := false) -> void:
-	_answer_shown(_hint_words(hint, number), can_show, rated)
-	hint_button.visible = another
-	hint_row.visible = true
+func hinted(hint: String, number: int, can_show: bool, another: bool) -> void:
+	_answer_shown(_hint_words(hint, number), can_show, false)
+	_dress_actions(true, another)
 	_fit()
 
 
-func _answer_shown(text: String, can_show: bool, rated: bool) -> void:
+# `rates`: the full answer can be rated, once. A hint can't: he has not tried it yet.
+func _answer_shown(text: String, can_show: bool, rates: bool) -> void:
 	_show(text, false, can_show, true, true)
-	rate_row.visible = not rated
+	rate_row.visible = rates
+	to_the_right.visible = true
 	following = true
 	field.placeholder_text = L.t("Ask a follow-up…")
 	field.accessibility_name = L.t("Follow-up question")
@@ -528,8 +588,8 @@ func _link_focus() -> void:
 	if field.visible and not following:
 		ring.append(field)
 	ring.append(words)
-	for b in (hint_row.get_children() if hint_row.visible else []) + row.get_children():
-		if (b as Control).visible:
+	for b in row.get_children():
+		if b is Button and (b as Button).visible:
 			ring.append(b)
 	for part in [rate_row, note_row]:
 		if part.visible:
@@ -570,7 +630,11 @@ func _show(text: String, asking: bool, can_show: bool, keeps_aside := false, wit
 	show_button.visible = can_show
 	stop_button.visible = false
 	more_button.visible = false
-	hint_row.visible = false
+	to_the_right.visible = false
+	heading = false
+	asked_label.visible = false
+	waited_label.visible = false
+	_dress_actions(false)
 	offer_button.visible = false
 	offering = ""
 	close_button.text = L.t("Close")
@@ -588,27 +652,35 @@ func _show(text: String, asking: bool, can_show: bool, keeps_aside := false, wit
 func _fit() -> void:
 	var pad := Vector2(14, 10) * s
 	var gap := 8 * s
+	var apart := 12 * s                # between the words and what is under them: more than between two buttons
 	row.reset_size()
+	if to_the_right.visible:
+		wide = maxf(wide, row.get_combined_minimum_size().x)      # four actions in another language can be wider than the words
 	var field_h := field.get_combined_minimum_size().y if field.visible else 0.0
 	var rating: Control = rate_row if rate_row.visible else (note_row if note_row.visible else null)
 	if rating:
 		rating.reset_size()
 		if rating == note_row:
 			rating.size.x = wide
-	if hint_row.visible:
-		hint_row.reset_size()
-	var hints_h := hint_row.size.y + gap if hint_row.visible else 0.0
-	under = (field_h + gap if field.visible else 0.0) + hints_h + row.size.y + gap + (rating.size.y + gap if rating else 0.0)
+	hint_gap.custom_minimum_size = hint_button.get_combined_minimum_size()
+	waited_label.reset_size()
+	beside = gap + row.size.x + gap + waited_room if heading else 0.0      # the seconds have their room from the start: the card keeps one width
+	if heading:
+		asked_label.size.x = wide + (40 * s if mascot else 0.0) + beside
+	above_room = _tall(asked_label) + gap if heading else 0.0
+	under = 0.0 if heading else (field_h + gap if field.visible else 0.0) + row.size.y + apart + (rating.size.y + gap if rating else 0.0)
 	tallest = get_parent_area_size().y - position.y - BOTTOM_MARGIN * s
 	super()
-	var y := pad.y + words.size.y + gap
+	if heading:
+		_fit_heading(pad, gap)
+		return
+	if to_the_right.visible:
+		row.size.x = wide
+	var y := pad.y + words.size.y + apart
 	if field.visible and not following:
 		field.position = Vector2(pad.x, y)
 		field.size = Vector2(wide, field_h)
 		y += field_h + gap
-	if hint_row.visible:
-		hint_row.position = Vector2(pad.x, y)
-		y += hints_h
 	row.position = Vector2(pad.x, y)
 	y += row.size.y + gap
 	if rating:
@@ -619,6 +691,54 @@ func _fit() -> void:
 		field.size = Vector2(wide, field_h)
 	_link_focus()
 
+
+# While it thinks: his question on the first line; on the line of the thinking words, the seconds of a
+# long wait and Stop at the right end.
+func _fit_heading(pad: Vector2, gap: float) -> void:
+	asked_label.position = pad
+	asked_label.size.y = _tall(asked_label)
+	var middle := words.position.y + words.size.y * 0.5
+	row.position = Vector2(size.x - pad.x - row.size.x, middle - row.size.y * 0.5)
+	if waited_label.visible:
+		waited_label.position = Vector2(row.position.x - gap - waited_label.size.x, middle - waited_label.size.y * 0.5)
+	_link_focus()
+
+
+func _one_line(label: Label) -> float:
+	return label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
+
+
+# A wrapped label's height at the width it has: his question, on as many lines as it needs up to ASKED_LINES.
+func _tall(label: Label) -> float:
+	return clampi(label.get_line_count(), 1, ASKED_LINES) * label.get_line_height()
+
+
+# The widest line the card can say while it thinks, so the card fits its words and keeps one width as they change.
+func _widest_musing() -> float:
+	var font := words.get_theme_font("normal_font")
+	var letters := words.get_theme_font_size("normal_font_size")
+	var widest := 0.0
+	for line in MUSINGS + [FIRST_MUSING, LATE_MUSING]:
+		widest = maxf(widest, font.get_string_size(L.t(line), HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x)
+	return minf(widest + 4 * s, 300 * s)
+
+
+func _process(delta: float) -> void:
+	if visible and heading:
+		waited += delta
+		var seconds := int(waited)
+		if waited >= waited_after_s and waited_label.text != L.t(WAITED) % seconds:
+			waited_label.text = L.t(WAITED) % seconds
+			waited_label.visible = true
+	super(delta)
+
+
+## New words came in place of the old ones (the next hint, the answer): they fade in, so he sees they changed.
+func fade_in() -> void:
+	if preload("brain.gd").less_motion():
+		return
+	words.modulate.a = 0.0
+	create_tween().tween_property(words, "modulate:a", 1.0, 0.12)
 
 # He takes the card by its edge (its words keep the mouse, to select and copy) and moves it off what it
 # covers. A double-click on the edge puts it back under the ghost.

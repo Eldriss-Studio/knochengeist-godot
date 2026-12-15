@@ -3,6 +3,9 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Project-Id-Version: Knochengeist helper\n"
 
+msgid "%d s"
+msgstr ""
+
 msgid "%s answers. Claude Code, a program on this computer, carries the question. You don't need a Claude plan."
 msgstr ""
 
@@ -109,6 +112,9 @@ msgid "A good model needs about 16 to 24 GB of graphics memory. With less, a sma
 msgstr ""
 
 msgid "A key is saved in this computer's keychain. Paste a new one to replace it."
+msgstr ""
+
+msgid "A sharper hint. Nothing new is sent."
 msgstr ""
 
 msgid "AI tool"
@@ -676,6 +682,9 @@ msgid "The Godot manual pages: CC BY 3.0, by Juan Linietsky, Ariel Manzur and th
 msgstr ""
 
 msgid "The course page and Knochengeist are different versions. Choose Project > Reload Current Project."
+msgstr ""
+
+msgid "The full answer. Nothing new is sent."
 msgstr ""
 
 msgid "The update couldn't be installed, so nothing changed."

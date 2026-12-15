@@ -813,7 +813,7 @@ func _show_answer(whole: String) -> void:
 	if answer_seen == null or answer_seen.full():
 		ask_box.answered(whole, answer_can_show, answer_rated)
 	else:
-		ask_box.hinted(answer_seen.hint(), answer_seen.level, answer_can_show, answer_seen.has_another(), answer_rated)
+		ask_box.hinted(answer_seen.hint(), answer_seen.level, answer_can_show, answer_seen.has_another())
 
 
 # He asked for the next hint or for the answer: the card, the record and the next follow-up go by it.
@@ -823,6 +823,7 @@ func _opened_more() -> void:
 	if not thread.is_empty():
 		thread[-1]["answer"] = answer_seen.seen()
 	_show_answer(answer_seen.answer)
+	ask_box.fade_in()
 	if not thread.is_empty() and str(thread[-1].get("note", "")) != "":
 		ask_box.note(thread[-1]["note"], true)
 	ask_box.field.text = typed
