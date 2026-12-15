@@ -2,6 +2,10 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 85
+
+- **Cartridge now draws a box around the node it talks about.** When an answer points at a node of your scene, a red box with the node's name shows around it in the 2D or 3D view. It goes away when you close the card or press "Show me". Nothing new is sent to the AI.
+
 ## Version 84
 
 - **The hint card and the thinking card are quieter.** On a hint, only "Another hint" and "Show me" have an outline, and "Tell me" and "Close" are plain text. While Cartridge thinks, the card shows your question, and "Stop" is plain text. Quiet grey text is easier to read.

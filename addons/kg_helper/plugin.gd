@@ -33,6 +33,9 @@ const Context := preload("context.gd")
 const Updates := preload("updates.gd")
 const Answers := preload("answers.gd")
 const Hints := preload("hints.gd")
+const Mark := preload("mark.gd")
+const ROW := "row:"
+const MARK_FROM_HINT := 2      # the first hint is words only: a box around the node already shows where to look
 const Names := preload("names.gd")
 const Errors := preload("errors.gd")
 const Manual := preload("manual.gd")
@@ -151,6 +154,7 @@ var ask_words := ""
 var ask_reply = null             # the answer's last line: { ask, answer, steps, closing }, or why it couldn't
 var answer_ask := 0              # the last answer's id and the target it named
 var answer_target := ""
+var mark: Control                 # the box around the node an answer names
 var answer_seen: Hints           # how much of the last answer he has opened
 var answer_can_show := false     # Show me is offered with the answer as the card shows it now
 var hints_asked := false         # this question went out with the words that ask for hints
@@ -266,6 +270,10 @@ func _enter_tree() -> void:
 	ask_box.stopped.connect(_stop_answering)
 	ask_box.offered.connect(_offered)
 	ask_box.stopped.connect(_stopped)
+	mark = Mark.new()
+	mark.while_shown = func() -> bool: return ask_box.visible and ask_box.following
+	EditorInterface.get_base_control().add_child(mark)
+	ask_box.closed.connect(mark.clear)
 	EditorInterface.get_base_control().add_child(ask_box)
 	_make_button()
 	updates = Updates.new(int(_version()), (get_script() as Script).resource_path.get_base_dir())
@@ -310,6 +318,8 @@ func _exit_tree() -> void:
 	for p in pointers.values():
 		if is_instance_valid(p):
 			p.queue_free()
+	if is_instance_valid(mark):
+		mark.queue_free()
 	if note and is_instance_valid(note):
 		note.queue_free()
 	if hello:
@@ -814,6 +824,14 @@ func _show_answer(whole: String) -> void:
 		ask_box.answered(whole, answer_can_show, answer_rated)
 	else:
 		ask_box.hinted(answer_seen.hint(), answer_seen.level, answer_can_show, answer_seen.has_another())
+	mark.show_on(_node_named() if answer_seen == null or answer_seen.full() or answer_seen.level >= MARK_FROM_HINT else "")
+
+
+# The node of his scene the answer is about: the Scene dock row its first step names, or "" for any other answer.
+func _node_named() -> String:
+	var first := str(answer_plan[0].get("id", "")) if answer_plan.size() > 0 and answer_plan[0] is Dictionary else ""
+	var row := answer_target if answer_target.begins_with(ROW) else first      # the row as the Scene dock spells it, when the answer wrote "player."
+	return row.trim_prefix(ROW) if row.begins_with(ROW) else ""
 
 
 # He asked for the next hint or for the answer: the card, the record and the next follow-up go by it.
@@ -1229,6 +1247,7 @@ func _open_ask() -> bool:
 	_hello_not_needed()
 	walk.done_at_pause()            # a new question at a long walk's pause ends that walk
 	walk.ended(walk.REPLACED)
+	mark.clear()
 	asking_about = ""
 	thread.clear()
 	_stop_pointing()
@@ -1339,6 +1358,7 @@ func _godot_version() -> String:
 
 
 func _ask(said: String) -> void:
+	mark.clear()
 	name_retried = false
 	unchecked = PackedStringArray()
 	ask_box.prepare_above(thread, said)
