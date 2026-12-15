@@ -26,6 +26,7 @@ const FIXES := {
 	"not_there": ["Settings…", SETTINGS],
 	"no_key": ["Settings…", SETTINGS],
 	"no_address": ["Settings…", SETTINGS],
+	"bad_model": ["Settings…", SETTINGS],
 }
 const NAMES_THE_SOURCE := ["ready", "no_key"]     # these lines name what answers (OpenRouter), not the tool that runs it
 const RECENT := 5

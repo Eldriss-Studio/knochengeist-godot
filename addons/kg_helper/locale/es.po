@@ -608,8 +608,11 @@ msgstr "Tu cuenta de %s no tiene más crédito para este modelo. Añade crédito
 msgid "%s is busy for this model right now. Try again later, or pick another model in Settings."
 msgstr "%s está ocupado con este modelo ahora mismo. Inténtalo más tarde o elige otro modelo en Ajustes."
 
-msgid "%s doesn't know the model set in Settings. Check its name, then save it again."
-msgstr "%s no conoce el modelo indicado en Ajustes. Revisa su nombre y vuelve a guardarlo."
+msgid "%s no longer offers the built-in model. Open Settings in Cartridge's menu and pick a model from the list."
+msgstr "%s ya no ofrece el modelo integrado. Abre Ajustes en el menú de Cartridge y elige un modelo de la lista."
+
+msgid "{source} doesn't offer {model}. Open Settings in Cartridge's menu and pick another model from the list."
+msgstr "{source} no ofrece {model}. Abre Ajustes en el menú de Cartridge y elige otro modelo de la lista."
 
 msgid "Nothing answered from %s. Start it, then ask again."
 msgstr "No respondió nada desde %s. Ponlo en marcha y vuelve a preguntar."

@@ -2,6 +2,10 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 82
+
+- **OpenRouter now starts with the Free Models Router.** If you use OpenRouter and have not picked a model, Cartridge now uses OpenRouter's "Free Models Router". It picks a free model for each question, so the old failure about "the model set in Settings" should not come back. If OpenRouter refuses a model, the card now has a "Settings…" button that opens the list.
+
 ## Version 81
 
 - **The ghost in the toolbar is now called Cartridge.** The ghost in the toolbar is now called Cartridge in every menu and message, and the product is called Knochengeist. The Settings list is now headed "AI tool". Nothing else changed in what it does or sends.

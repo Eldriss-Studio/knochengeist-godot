@@ -34,7 +34,7 @@ const MODELS_VAR := "KG_HELPER_MODELS_%s"    # a test's stand-in for where a sou
 const ALL := {
 	CLAUDE: {"name": "Claude", "address": "", "key": "none", "model": "", "local": false},
 	"openrouter": {"label": "OpenRouter", "name": "OpenRouter", "address": "https://openrouter.ai/api", "key": "needed",
-		"model": "baidu/ernie-5.5-flash-preview:free", "local": false, "maker": "from model",
+		"model": "openrouter/free", "local": false, "maker": "from model",
 		"models": {"url": "https://openrouter.ai/api/v1/models", "list": "data", "name": "id", "shown": "name", "ending": ":free"},
 		"key_page": "https://openrouter.ai/keys", "get_key": "Get an OpenRouter key"},
 	"deepseek": {"label": "DeepSeek", "name": "DeepSeek", "address": "https://api.deepseek.com/anthropic", "key": "needed",
@@ -48,6 +48,7 @@ const ALL := {
 		"models": {"path": "/v1/models", "list": "data", "name": "id"}},
 	CUSTOM: {"label": "Another address", "name": "", "address": "", "key": "optional", "model": "", "local": false},
 }
+const ROUTER_PREFIX := "openrouter"    # openrouter/free picks a model per question, so no one made it
 const MAKERS := {"google": "Google", "nvidia": "NVIDIA", "anthropic": "Anthropic", "openai": "OpenAI", "meta-llama": "Meta",
 	"deepseek": "DeepSeek", "mistralai": "Mistral AI", "qwen": "Alibaba", "baidu": "Baidu", "x-ai": "xAI",
 	"moonshotai": "Moonshot AI", "z-ai": "Z.ai", "microsoft": "Microsoft", "amazon": "Amazon", "cohere": "Cohere"}
@@ -58,7 +59,8 @@ const PROBLEMS := {
 	"wrong_key": "%s turned down your key. Check it on its website, then save it again in Settings.",
 	"no_credit": "Your %s account has no credit left for this model. Add credit, or pick a free model in Settings.",
 	"rate_limited": "%s is busy for this model right now. Try again later, or pick another model in Settings.",
-	"bad_model": "%s doesn't know the model set in Settings. Check its name, then save it again.",
+	"bad_model": "%s no longer offers the built-in model. Open Settings in Cartridge's menu and pick a model from the list.",
+	"bad_model_picked": "{source} doesn't offer {model}. Open Settings in Cartridge's menu and pick another model from the list.",
 	"not_running": "Nothing answered from %s. Start it, then ask again.",
 }
 const LOCAL_MEMORY := "A good model needs about 16 to 24 GB of graphics memory. With less, a small model answers worse and a big one answers very slowly."
@@ -128,6 +130,8 @@ static func maker(id: String, for_model: String) -> String:
 	if not for_model.contains("/"):
 		return ""
 	var prefix := for_model.get_slice("/", 0)
+	if prefix == ROUTER_PREFIX:
+		return ""
 	return MAKERS.get(prefix, prefix.capitalize())
 
 
@@ -234,6 +238,8 @@ static func refusal(said: String, signs: Dictionary) -> String:
 
 
 static func problem_text(id: String, problem: String) -> String:
+	if problem == "bad_model" and _saved(MODEL_SETTING % id) != "":
+		return L.t(PROBLEMS["bad_model_picked"]).format({"source": name(id), "model": model(id)})
 	var said := L.t(PROBLEMS[problem])
 	return said % name(id) if said.contains("%s") else said
 

@@ -15,9 +15,6 @@ msgstr ""
 msgid "%s didn't use your sign-in for this question, though it says you're signed in. Knochengeist may need an update. Show log in Cartridge's menu has the details."
 msgstr ""
 
-msgid "%s doesn't know the model set in Settings. Check its name, then save it again."
-msgstr ""
-
 msgid "%s is busy for this model right now. Try again later, or pick another model in Settings."
 msgstr ""
 
@@ -58,6 +55,9 @@ msgid "%s key"
 msgstr ""
 
 msgid "%s location"
+msgstr ""
+
+msgid "%s no longer offers the built-in model. Open Settings in Cartridge's menu and pick a model from the list."
 msgstr ""
 
 msgid "%s not found"
@@ -872,4 +872,7 @@ msgid "tomorrow"
 msgstr ""
 
 msgid "weekly limit"
+msgstr ""
+
+msgid "{source} doesn't offer {model}. Open Settings in Cartridge's menu and pick another model from the list."
 msgstr ""
