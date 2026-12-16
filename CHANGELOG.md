@@ -2,6 +2,10 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 86
+
+- **Thinking lines:** While Cartridge thinks, the card now shows every thinking line in order. A slow screen frame no longer makes it skip from "Thinking…" to "Almost have it…".
+
 ## Version 85
 
 - **Cartridge now draws a box around the node it talks about.** When an answer points at a node of your scene, a red box with the node's name shows around it in the 2D or 3D view. It goes away when you close the card or press "Show me". Nothing new is sent to the AI.

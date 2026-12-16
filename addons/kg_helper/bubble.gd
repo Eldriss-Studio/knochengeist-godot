@@ -141,7 +141,7 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	if musing:
-		mused += delta
+		mused += minf(delta, MUSING_EVERY_S)      # a frame that hung counts as one line's time, so no line is skipped
 		var now := int((mused - held) / MUSING_EVERY_S) if mused >= held else muttered
 		if now != muttered:
 			muttered = now
