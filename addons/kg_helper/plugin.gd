@@ -838,6 +838,8 @@ func _node_named() -> String:
 func _opened_more() -> void:
 	var typed: String = ask_box.field.text
 	answers.hinted(answer_record, answer_seen.hints, answer_seen.level)
+	if answer_ask != ALONE:
+		app.tell_opened(answer_ask, answer_seen.level)
 	if not thread.is_empty():
 		thread[-1]["answer"] = answer_seen.seen()
 	_show_answer(answer_seen.answer)
@@ -860,6 +862,7 @@ func _show_past(i: int) -> void:
 		return
 	answer_said = str(record.get("question", ""))
 	answer_record = str(record.get("id", ""))
+	answer_ask = ALONE
 	answer_plan = []
 	var answer := str(record.get("answer", "")).replace("[lb]", "[")     # answers kept before version 56 were stored escaped
 	answer_text = answer
@@ -1386,17 +1389,27 @@ func _ask(said: String) -> void:
 	if earlier != "":
 		said = earlier.strip_edges() + "\n\nTheir question: " + said
 	said += from_docs + _from_the_manual(said)
-	if not ask_stream.post(host, port, "/api/godot/ask", app.headers(true), JSON.stringify({"project": project, "said": said, "stream": true})):
+	hints_asked = Hints.on()
+	hint_showing = false
+	if not ask_stream.post(host, port, "/api/godot/ask", app.headers(true), JSON.stringify({"project": project, "said": said, "stream": true, "hints": hints_asked})):
 		ask_box.failed(L.t("That didn't work. Try again."))
 
 
-# One line of the answer: { say } is the next words, anything else is its last line.
+# One line of the answer: { hint } is its first hint, { say } is the next words, anything else is its
+# last line.
 func _answer_line(text: String) -> void:
 	var message = Json.read(text)
 	if not (message is Dictionary):
 		return
+	if message.get("hint") is String:
+		hint_showing = true
+		ask_box.hinting(message["hint"])
+		_place_card()
+		return
 	if not (message.get("say") is String):
 		ask_reply = message
+		return
+	if hint_showing:
 		return
 	ask_words += message["say"]
 	ask_box.saying(ask_words)
@@ -1427,7 +1440,10 @@ func _answered(reply: Dictionary) -> void:
 	answer_target = _find(str(answer_plan[0].get("id", ""))) if answer_plan.size() > 0 else ""
 	var steps := PackedStringArray(answer_plan.map(func(step): return str(step.get("say", "")) if step is Dictionary else ""))
 	answer_record = answers.added(answer_said, answer_text.strip_edges(), steps, brain.answered_by if not app_up else FROM_THE_PAGE, _version(), Brain.answered_from() if not app_up else FROM_THE_PAGE)
-	answer_seen = Hints.new(reply.get("hints", PackedStringArray()), answer_text.strip_edges())
+	var hints = reply.get("hints")
+	answer_seen = Hints.new(PackedStringArray(hints if hints is Array or hints is PackedStringArray else []), answer_text.strip_edges())
+	if app_up and hints_asked and answer_seen.hints.is_empty():
+		Brain.log_line(Hints.NONE_CAME)
 	if not answer_seen.full():
 		answers.hinted(answer_record, answer_seen.hints, answer_seen.level)
 	if not answer_plan.is_empty():

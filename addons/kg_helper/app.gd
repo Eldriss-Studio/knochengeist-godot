@@ -23,6 +23,7 @@ const REFUSED_S := 30.0
 const STATE_TIMEOUT_S := 10.0
 const HELLO_TIMEOUT_S := 5.0
 const POINT_TIMEOUT_S := 40.0      # the GET held open, waiting for a point
+const OPENED_TIMEOUT_S := 10.0
 const NEXT_TIMEOUT_S := 60.0       # the app thinks about the next click
 
 var url := ""
@@ -36,6 +37,9 @@ var hello_req: HTTPRequest
 var point_req: HTTPRequest
 var next_req: HTTPRequest
 var tell_req: HTTPRequest        # tells the app he pressed Show me
+var opened_req: HTTPRequest      # tells the app how far he opened an answer's hints
+var opened_next := ""            # what he opened while the last one was still on its way
+var opened_on_its_way := false
 var sent := ""
 var sending := false
 var waiting := false
@@ -60,6 +64,9 @@ func _init(app_url: String, project_dir: String, speaks: int) -> void:
 	next_req = _request(NEXT_TIMEOUT_S, func(result: int, code: int, _h: PackedStringArray, body: PackedByteArray):
 		next_came.emit(result, code, Json.read(body.get_string_from_utf8())))
 	tell_req = _request(0.0, Callable())
+	opened_req = _request(OPENED_TIMEOUT_S, func(_result: int, _code: int, _h: PackedStringArray, _body: PackedByteArray):
+		opened_on_its_way = false
+		_tell_opened_next())
 
 
 func _request(timeout: float, done: Callable) -> HTTPRequest:
@@ -107,6 +114,21 @@ func ask_next(body: Dictionary) -> bool:
 ## Tells the app he pressed Show me in Godot.
 func tell_shown(ask: int) -> void:
 	send(tell_req, "/api/godot/show", JSON.stringify({"ask": ask}))
+
+
+## Tells the app he opened more of an answer: a later hint (its number) or the answer (0).
+func tell_opened(ask: int, level: int) -> void:
+	opened_next = JSON.stringify({"ask": ask, "level": level})
+	if not opened_on_its_way:
+		_tell_opened_next()
+
+
+func _tell_opened_next() -> void:
+	if opened_next == "":
+		return
+	var body := opened_next
+	opened_next = ""
+	opened_on_its_way = send(opened_req, "/api/godot/opened", body)
 
 
 # `body` is JSON to POST; without one it's a GET.

@@ -107,13 +107,13 @@ To turn it off, untick it in **Project > Project Settings > Plugins**. That remo
 
 ## With a Knochengeist course
 
-If you're taking a Knochengeist course and its course page is running on your computer, Cartridge answers through the course page instead, so it knows your lesson and your progress.
+If you're taking a Knochengeist course and its course page is running on your computer, Cartridge answers through the course page instead, so it knows your lesson and your progress. Through the course page, Cartridge is also told which ideas of the course you already know, so it can use words you have met and explain the new ones.
 
 ## Versions
 
 | Version | Godot |
 |---|---|
-| 51 to 86 | 4.6 and newer |
+| 51 to 87 | 4.6 and newer |
 | 28 to 50 | 4.7 and newer |
 | 24 to 27 | 4.6 and newer (tested on 4.7) |
 

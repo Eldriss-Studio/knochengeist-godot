@@ -2,6 +2,10 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 87
+
+- **Hints first with a course page too:** When a Knochengeist course page is running, Cartridge's answers now start with a hint, as they already do without the course page. Press "Another hint" for a sharper one, or "Tell me" for the full answer. The "Hints first" switch in Settings turns it off.
+
 ## Version 86
 
 - **Thinking lines:** While Cartridge thinks, the card now shows every thinking line in order. A slow screen frame no longer makes it skip from "Thinking…" to "Almost have it…".
