@@ -128,7 +128,7 @@ func _hand_keyboard() -> void:
 	if thing == null or not thing.is_visible_in_tree():
 		return
 	if greets:
-		(thing as BaseButton).pressed.connect(_pressed)
+		_hear_press(thing as BaseButton)
 		return
 	if get_viewport().gui_get_focus_owner() is TextEdit:
 		return                    # he's writing code: a Space or Enter there mustn't press what's ringed
@@ -153,11 +153,18 @@ func _hand_keyboard() -> void:
 				break
 		if takes is BaseButton:                         # Enter presses it (the slot opens its list), and that is the step
 			key_button = weakref(takes)
-			(takes as BaseButton).pressed.connect(_pressed)
+			_hear_press(takes as BaseButton)
 	if takes.focus_mode in [Control.FOCUS_ALL, Control.FOCUS_CLICK]:      # any other control takes no keyboard focus, and Godot warns when asked
 		takes.grab_focus()
 	if thing is BaseButton:
-		(thing as BaseButton).pressed.connect(_pressed)
+		_hear_press(thing as BaseButton)
+
+
+# Once: the keyboard can be handed to the same ringed button again (rung twice in a row), and Godot errors
+# on a second connection.
+func _hear_press(button: BaseButton) -> void:
+	if not button.pressed.is_connected(_pressed):
+		button.pressed.connect(_pressed)
 
 
 func _rect():

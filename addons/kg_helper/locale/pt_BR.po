@@ -283,6 +283,12 @@ msgstr "Não deu certo. Tente de novo ou abra Mostrar log no menu de Cartridge p
 msgid "That didn't work. Try again."
 msgstr "Não deu certo. Tente de novo."
 
+msgid "The %s property is still empty. Ask me again with %s."
+msgstr "A propriedade %s ainda está vazia. Me pergunte de novo com %s."
+
+msgid "The %s property is still empty. I'll look for the next click."
+msgstr "A propriedade %s ainda está vazia. Vou procurar o próximo clique."
+
 msgid "The 5-hour window"
 msgstr "A janela de 5 horas"
 

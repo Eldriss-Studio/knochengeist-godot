@@ -4,14 +4,13 @@ extends RefCounted
 # pointed at, by a stable id, with how to find each one on screen now. The plugin reads it before a
 # question and during a walk-through; the walk-through points at what it found.
 
-var places := {}                 # target id -> Callable giving its rect on screen now, or null
-var labels := {}                 # target id -> what to call it
-var wins := {}                   # target id -> the window it's in
-var fields := {}                 # target id -> its text field (a weak reference)
-var nodes := {}                  # target id -> the control or tree it's in (a weak reference)
-var icon_rows := {}
-var presses := {}
+var things := {}                 # target id -> Target: each thing on screen a step can name
+var choices := {}                # target id -> what to call it: a choice in a menu that is open (hidden.gd finds it)
+var row_buttons := 0             # icon buttons in rows told so far
+var shared := {}                 # an id two things share -> true, when each is told with its place instead
+static var _main_screen_buttons: WeakRef
 const MOST_CHOICES := 60
+const QUICK_LOAD_RESULT := "QuickOpenResultItem"
 const MOST_GREYED := 20
 const MOST_ROW_BUTTONS := 40
 const LONGEST_ICON_NAME := 40
@@ -19,6 +18,32 @@ const LONGEST_READER_NAME := 60
 const MOST_LIST_ROWS := 40
 const LONGEST_MESSAGE := 400
 const OWN_WINDOW := "knochengeist_window"      # on the ghost's own dialogs: what they say is not a message of Godot's
+
+
+## One thing on screen a step can name, and how to find it and press it now.
+class Target:
+	var place: Callable          # its rect on screen now, or null
+	var label: String            # what to call it
+	var win: Window              # the window it's in
+	var node: WeakRef            # the control or tree it's in
+	var field: WeakRef           # its text field, when it is a box to type in
+	var row := ""                # an icon button's row
+	var press := Callable()      # presses it without a click, when a click can't (a list row, an icon in a row)
+	var where := ""              # the dock, tab, main screen or window it is in, in Godot's words; read only for a shared name
+	var first_wins := false      # another thing found later with its name is never told (a script in the script list)
+	var twins: Array = []        # Targets found later with the same id, until read() names them
+	var others: Array = []       # the other buttons of its name in the same place, in screen order: a step naming it asks which
+	var shared_as := ""          # the id it would have had, when another thing shares its name and its place tells them apart
+
+
+func has(id: String) -> bool:
+	return things.has(id)
+
+
+func label_of(id: String, otherwise := "") -> String:
+	if things.has(id):
+		return (things[id] as Target).label
+	return str(choices.get(id, otherwise))
 
 
 # The window he's working in: a dialog or a pop-up when one is open (Create New Node, a file dialog, the
@@ -84,13 +109,10 @@ static func _bar_or_helper_menu(menu: Node) -> bool:
 
 ## Reads the screen now, leaving out the helper's own button and card.
 func read(project: String, own_button: Control, ask_box: Control) -> Dictionary:
-	places = {}
-	icon_rows = {}
-	presses = {}
-	labels = {}
-	wins = {}
-	fields = {}
-	nodes = {}
+	things = {}
+	choices = {}
+	shared = {}
+	row_buttons = 0
 	var targets: Array = []
 	var greyed: Array = []
 	var base := EditorInterface.get_base_control()
@@ -118,7 +140,7 @@ func read(project: String, own_button: Control, ask_box: Control) -> Dictionary:
 	var plain_lists: Array = shown.filter(func(c): return c is ItemList and here.call(c))
 	# before the trees: a script in the script list and its file in the FileSystem dock share a name, and the open script is the one a step means
 	for script_list in plain_lists.filter(_in_script_editor):
-		_add_list_rows(targets, script_list, front)
+		_add_list_rows(targets, script_list, front, true)
 	for t in shown.filter(func(c): return c is Tree):
 		var tree: Tree = t
 		if not here.call(tree):
@@ -146,36 +168,44 @@ func read(project: String, own_button: Control, ask_box: Control) -> Dictionary:
 			item = item.get_next_in_tree()
 	for other_list in plain_lists.filter(func(list): return not _in_script_editor(list)):
 		_add_list_rows(targets, other_list, front)
+	# Quick Load's results are rows of their own kind, not a list's: each is named by the file it shows
+	for r in shown.filter(func(c): return c.get_class() == QUICK_LOAD_RESULT and here.call(c) and _scrolled_into_sight(c)):
+		var result: Control = r
+		var file := _result_name(result)
+		if file != "":
+			_add(targets, "item:" + file, "\"%s\" in the list" % file, _control_place(result), front, result)
 	var boxes := shown.filter(is_box)
 	# a slider often shares its name with the number box beside it: the box he types in is listed first and wins
 	for f in boxes.filter(func(b): return not (b is Slider)) + boxes.filter(func(b): return b is Slider):
 		var field: Control = f
 		var hint := box_name(field)
-		if field is Slider and fields.has("field:" + hint):
+		if field is Slider and things.has("field:" + hint) and (things["field:" + hint] as Target).field:
 			continue
 		if hint == "" and front is AcceptDialog and field is LineEdit and not (field.get_parent() is SpinBox):
 			hint = "Search"           # a dialog's unnamed box is its search box
 		if here.call(field) and can_be_changed(field) and hint != "" and not (ask_box and ask_box.is_ancestor_of(field)):
-			_add(targets, "field:" + hint, _box_kind(field) % hint, _control_place(field), front, field)
-			fields["field:" + hint] = weakref(field)
+			var added := _add(targets, "field:" + hint, _box_kind(field) % hint, _control_place(field), front, field)
+			if added:
+				added.field = weakref(field)
 	for p in shown.filter(func(c): return c is EditorProperty):
 		var prop: EditorProperty = p
 		if here.call(prop):
 			var label := prop.label if prop.label != "" else str(prop.get_edited_property())
 			_add(targets, "prop:" + str(prop.get_edited_property()), "the %s property in the Inspector" % label, _control_place(prop), front, prop)
+	_name_shared(targets)
 	# A dropdown or right-click menu that is open: its choices by name, so a next click can name one.
 	# They get no place of their own: the walk finds a choice through hidden.gd, which lights it in its menu.
-	var choices := 0
+	var told_choices := 0
 	for menu in open_menus():
 		var popup := menu as PopupMenu
 		for i in popup.item_count:
 			var choice := in_a_step(popup.get_item_text(i).strip_edges())
 			var id := "item:" + choice
-			if choice == "" or choices >= MOST_CHOICES or labels.has(id) or popup.is_item_separator(i) or popup.is_item_disabled(i) or popup.get_item_submenu_node(i) != null:
+			if choice == "" or told_choices >= MOST_CHOICES or things.has(id) or choices.has(id) or popup.is_item_separator(i) or popup.is_item_disabled(i) or popup.get_item_submenu_node(i) != null:
 				continue
-			choices += 1
-			labels[id] = "\"%s\" in the open menu" % choice
-			targets.append({"id": id, "label": labels[id]})
+			told_choices += 1
+			choices[id] = "\"%s\" in the open menu" % choice
+			targets.append({"id": id, "label": choices[id]})
 	var scene := EditorInterface.get_edited_scene_root()
 	var selected := EditorInterface.get_selection().get_selected_nodes()
 	return {
@@ -185,7 +215,7 @@ func read(project: String, own_button: Control, ask_box: Control) -> Dictionary:
 		"window": front.title if front != base.get_window() else "",
 		"targets": targets,
 		"message": _message(front),
-		"greyed": greyed.filter(func(name): return not places.has("button:" + name)).slice(0, MOST_GREYED),      # not a name that can also be pressed elsewhere
+		"greyed": greyed.filter(func(name): return not things.has("button:" + name) and not shared.has("button:" + name)).slice(0, MOST_GREYED),      # not a name that can also be pressed elsewhere
 	}
 
 
@@ -313,16 +343,106 @@ static func _shown(node: Node, into: Array) -> void:
 		_shown(child, into)
 
 
-func _add(targets: Array, id: String, label: String, place: Callable, win: Window, node: Object) -> void:
+# The Target it added, or null when the id can't be told or is taken. A second thing with a taken id is
+# kept as the first one's twin when it is somewhere else, or when it is a button (the pick-one question tells
+# buttons of one name in one place apart); read() then names them. Otherwise the first one on screen wins.
+func _add(targets: Array, id: String, label: String, place: Callable, win: Window, node: Object, first_wins := false) -> Target:
 	if id.ends_with(":") and id.count(":") == 1:
-		return                    # a thing with no name: the app refuses a whole report over one such id
-	if places.has(id):
-		return                    # the first one on screen wins
-	places[id] = place
-	wins[id] = win
-	nodes[id] = weakref(node)
-	labels[id] = label
+		return null               # a thing with no name: the app refuses a whole report over one such id
+	var thing := Target.new()
+	thing.place = place
+	thing.win = win
+	thing.node = weakref(node)
+	thing.label = label
+	thing.first_wins = first_wins
+	if things.has(id):
+		var first: Target = things[id]
+		if first.first_wins or first_wins:
+			return null
+		if first.twins.is_empty():
+			first.where = place_of(first.node.get_ref())
+		thing.where = place_of(node)
+		if thing.where == first.where and not id.begins_with("button:"):
+			return null
+		first.twins.append(thing)
+		return thing
+	things[id] = thing
 	targets.append({"id": id, "label": label})
+	return thing
+
+
+# Gives each thing that shares its id with another the place it is in: "button:Sprite2D (Inspector)" and
+# "button:Sprite2D (2D)". Buttons of one name in one place keep the id once, with the others behind it.
+func _name_shared(targets: Array) -> void:
+	for id in things.keys():
+		var first: Target = things[id]
+		if first.twins.is_empty():
+			continue
+		var groups := {}          # place -> its Targets, in screen order
+		for thing in [first] + first.twins:
+			if not groups.has(thing.where):
+				groups[thing.where] = []
+			groups[thing.where].append(thing)
+		first.twins = []
+		var at := targets.find_custom(func(t): return t["id"] == id)
+		if groups.size() == 1:
+			first.others = first.others + (groups.values()[0] as Array).slice(1)
+			first.label = "%s (one of %d)" % [first.label, first.others.size() + 1]
+			targets[at]["label"] = first.label
+			continue
+		things.erase(id)
+		targets.remove_at(at)
+		shared[id] = true
+		for where in groups:
+			var group: Array = groups[where]
+			var one: Target = group[0]
+			var placed: String = id if where == "" else "%s (%s)" % [id, in_a_step(where).replace(":", "")]
+			if things.has(placed):
+				continue
+			one.shared_as = id
+			if id.begins_with("button:"):
+				one.others = group.slice(1)
+			if where != "":
+				one.label = "%s, in %s" % [one.label, where]
+			if not one.others.is_empty():
+				one.label = "%s (one of %d)" % [one.label, one.others.size() + 1]
+			things[placed] = one
+			targets.insert(at, {"id": placed, "label": one.label})
+			at += 1
+
+
+## Where a control is, in Godot's own words and his editor's language: the tab it is on (a dock, a page of a
+## dialog), else the main screen it belongs to (2D, 3D, Script), else its window's title. "" when nothing names it.
+static func place_of(node) -> String:
+	if not (node is Node) or not (node as Node).is_inside_tree():
+		return ""
+	var child: Node = node
+	var up := child.get_parent()
+	while up and not (up is Window):
+		if up is TabContainer and child is Control:
+			var i := (up as TabContainer).get_tab_idx_from_control(child)
+			if i >= 0 and (up as TabContainer).get_tab_title(i) != "":
+				return up.atr((up as TabContainer).get_tab_title(i))      # the title is kept in English; atr gives the one on screen
+		if up.get_class() == "EditorMainScreen":
+			return _main_screen_name()
+		child = up
+		up = up.get_parent()
+	var win := (node as Node).get_window()
+	return win.atr(win.title) if win and win != EditorInterface.get_base_control().get_window() else ""
+
+
+static func _main_screen_name() -> String:
+	var buttons = _main_screen_buttons.get_ref() if _main_screen_buttons else null
+	if buttons == null:
+		var found := EditorInterface.get_base_control().find_children("EditorMainScreenButtons", "", true, false)
+		if found.is_empty():
+			return ""
+		buttons = found[0]
+		_main_screen_buttons = weakref(buttons)
+	for b in (buttons as Node).get_children():
+		if b is Button and (b as Button).button_pressed:
+			return b.atr((b as Button).text)
+	return ""
 
 
 func _control_place(c: Control) -> Callable:
@@ -333,7 +453,22 @@ func _control_place(c: Control) -> Callable:
 
 
 static func row_name(item: TreeItem) -> String:
-	return in_a_step(item.get_text(0))
+	return in_a_step(item.get_text(_name_column(item)))
+
+
+# A row whose first column is a tick box with the same words as the row beside it ("On" in Project Settings >
+# Plugins) is named by its next column with words: those words name no row. A tick box whose words differ
+# from row to row (the Monitors list, the glyph ranges of a font) is the row's name.
+static func _name_column(item: TreeItem) -> int:
+	if item.get_cell_mode(0) != TreeItem.CELL_MODE_CHECK or item.get_text(0) == "":
+		return 0
+	var beside := item.get_next() if item.get_next() else item.get_prev()
+	if beside == null or beside.get_cell_mode(0) != TreeItem.CELL_MODE_CHECK or beside.get_text(0) != item.get_text(0):
+		return 0
+	for column in range(1, item.get_tree().columns):
+		if item.get_text(column).strip_edges() != "":
+			return column
+	return 0
 
 
 static func row_button_name(item: TreeItem, column: int, button: int) -> String:
@@ -344,14 +479,14 @@ func _add_row_buttons(targets: Array, tree: Tree, item: TreeItem, row: String, w
 	for column in tree.columns:
 		for button in item.get_button_count(column):
 			var name := row_button_name(item, column, button)
-			if name == "" or name.length() > LONGEST_ICON_NAME or item.is_button_disabled(column, button) or icon_rows.size() >= MOST_ROW_BUTTONS:
+			if name == "" or name.length() > LONGEST_ICON_NAME or item.is_button_disabled(column, button) or row_buttons >= MOST_ROW_BUTTONS:
 				continue
 			var id := "button:%s on %s" % [name, row]
-			if places.has(id):
-				continue
-			_add(targets, id, "the \"%s\" icon on the %s row" % [name, row], _row_button_place(tree, row, name), win, tree)
-			icon_rows[id] = row
-			presses[id] = _row_button_press(tree, row, name)
+			var added := _add(targets, id, "the \"%s\" icon on the %s row" % [name, row], _row_button_place(tree, row, name), win, tree, true)
+			if added:
+				row_buttons += 1
+				added.row = row
+				added.press = _row_button_press(tree, row, name)
 
 
 static func row_button_at(tree: Tree, row: String, name: String) -> Array:
@@ -393,6 +528,22 @@ func _row_button_place(tree: Tree, row: String, name: String) -> Callable:
 const UNSAVED_MARK := "(*)"
 
 
+# A row in a scrolling list is there even when the list has scrolled past it, or has no room to show it.
+static func _scrolled_into_sight(row: Control) -> bool:
+	var up := row.get_parent()
+	while up and not (up is ScrollContainer) and not (up is Window):
+		up = up.get_parent()
+	return not (up is ScrollContainer) or (up as ScrollContainer).get_global_rect().has_point(row.get_global_rect().get_center())
+
+
+# A Quick Load result shows the file's name, then its folder: the name is what a step calls it.
+static func _result_name(result: Control) -> String:
+	for label in result.find_children("*", "Label", true, false):
+		if (label as Label).is_visible_in_tree() and (label as Label).text.strip_edges() != "":
+			return in_a_step((label as Label).text.strip_edges())
+	return ""
+
+
 ## What a row of a plain list is called: its text, without the mark Godot puts on a script with unsaved changes.
 static func list_row_name(list: ItemList, index: int) -> String:
 	return in_a_step(list.get_item_text(index).strip_edges().trim_suffix(UNSAVED_MARK).strip_edges())
@@ -419,15 +570,16 @@ static func _row_shows(list: ItemList, index: int) -> bool:
 	return row.position.y >= 0 and row.end.y <= list.size.y + 1
 
 
-func _add_list_rows(targets: Array, list: ItemList, win: Window) -> void:
+func _add_list_rows(targets: Array, list: ItemList, win: Window, first_wins := false) -> void:
 	var told := 0
 	for index in list.item_count:
 		var text := list_row_name(list, index)
 		var id := "item:" + text
-		if told >= MOST_LIST_ROWS or text == "" or places.has(id) or list.is_item_disabled(index) or not list.is_item_selectable(index) or not _row_shows(list, index):
+		if told >= MOST_LIST_ROWS or text == "" or things.has(id) or list.is_item_disabled(index) or not list.is_item_selectable(index) or not _row_shows(list, index):
 			continue
-		_add(targets, id, "\"%s\" in the list" % text, _list_row_place(list, text), win, list)
-		presses[id] = _list_row_press(list, text)
+		var row := _add(targets, id, "\"%s\" in the list" % text, _list_row_place(list, text), win, list)
+		row.press = _list_row_press(list, text)
+		row.first_wins = first_wins
 		told += 1
 
 

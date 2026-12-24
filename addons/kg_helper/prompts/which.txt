@@ -1,0 +1,6 @@
+The step says: {say}
+
+The things on the screen that fit it:
+{choices}
+
+Which number?

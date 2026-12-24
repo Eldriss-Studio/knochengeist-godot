@@ -13,6 +13,7 @@ signal went(up: bool)                 # the course app answered, or stopped answ
 signal refused                        # the app speaks another contract version
 signal pointed(answer: Dictionary)    # he pressed Show me on the course page
 signal next_came(result: int, code: int, reply)   # the next click of a walk-through, or why there's none
+signal pick_came(result: int, code: int, reply)   # which of several things of one name a step means
 
 const LOOK_S := 1.0              # looks every second; one look costs well under a millisecond
 const STILL_HERE_S := 5.0        # sends at least this often
@@ -25,6 +26,7 @@ const HELLO_TIMEOUT_S := 5.0
 const POINT_TIMEOUT_S := 40.0      # the GET held open, waiting for a point
 const OPENED_TIMEOUT_S := 10.0
 const NEXT_TIMEOUT_S := 60.0       # the app thinks about the next click
+const PICK_TIMEOUT_S := 12.0       # the walk itself stops waiting after 10
 
 var url := ""
 var host := ""
@@ -36,6 +38,7 @@ var state_req: HTTPRequest
 var hello_req: HTTPRequest
 var point_req: HTTPRequest
 var next_req: HTTPRequest
+var pick_req: HTTPRequest
 var tell_req: HTTPRequest        # tells the app he pressed Show me
 var opened_req: HTTPRequest      # tells the app how far he opened an answer's hints
 var opened_next := ""            # what he opened while the last one was still on its way
@@ -63,6 +66,8 @@ func _init(app_url: String, project_dir: String, speaks: int) -> void:
 	point_req = _request(POINT_TIMEOUT_S, _point_came)
 	next_req = _request(NEXT_TIMEOUT_S, func(result: int, code: int, _h: PackedStringArray, body: PackedByteArray):
 		next_came.emit(result, code, Json.read(body.get_string_from_utf8())))
+	pick_req = _request(PICK_TIMEOUT_S, func(result: int, code: int, _h: PackedStringArray, body: PackedByteArray):
+		pick_came.emit(result, code, Json.read(body.get_string_from_utf8())))
 	tell_req = _request(0.0, Callable())
 	opened_req = _request(OPENED_TIMEOUT_S, func(_result: int, _code: int, _h: PackedStringArray, _body: PackedByteArray):
 		opened_on_its_way = false
@@ -109,6 +114,11 @@ func poll(delta: float, read_screen: Callable) -> void:
 ## Asks the app for a walk-through's next click; next_came says what came back.
 func ask_next(body: Dictionary) -> bool:
 	return send(next_req, "/api/godot/next", JSON.stringify(body))
+
+
+## Asks the app which of several things of one name a step means; pick_came says which.
+func ask_pick(body: Dictionary) -> bool:
+	return send(pick_req, "/api/godot/pick", JSON.stringify(body))
 
 
 ## Tells the app he pressed Show me in Godot.

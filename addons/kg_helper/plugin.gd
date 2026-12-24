@@ -195,16 +195,8 @@ var pointers: Dictionary:
 	get: return walk.pointers
 	set(value): walk.pointers = value
 var screen := Screen.new()
-var places: Dictionary:          # what was on screen when it last looked, kept by screen.gd
-	get: return screen.places
-var labels: Dictionary:
-	get: return screen.labels
-var wins: Dictionary:
-	get: return screen.wins
-var fields: Dictionary:
-	get: return screen.fields
-var nodes: Dictionary:
-	get: return screen.nodes
+var places: Dictionary:          # target id -> screen.gd's Target: what was on screen when it last looked
+	get: return screen.things
 var app: Node                    # the link to the course app (app.gd)
 var app_up: bool:                # the app answered on its port; until then only knock
 	get: return app != null and app.app_up
@@ -230,6 +222,7 @@ func _enter_tree() -> void:
 	app.refused.connect(_refused)
 	app.pointed.connect(_point_came)
 	app.next_came.connect(walk.next_came)
+	app.pick_came.connect(walk.pick_came)
 	add_child(app)
 	Brain.offer_settings()
 	Menu.offer_shortcut()
@@ -1158,7 +1151,7 @@ func _answer_back(turns: Array, words: String, seconds: float, can_show: bool) -
 	thread = turns
 	var newest: Dictionary = turns[-1]
 	_state()
-	answer_reachable = places.has(answer_target) or _first_step_hidden()
+	answer_reachable = places.has(answer_target) or _first_step_hidden() or _first_step_shared()
 	ask_box.prepare_above(turns.slice(0, -1), str(newest["question"]))
 	ask_box.said_aside = ""
 	answer_can_show = can_show and answer_reachable
@@ -1451,7 +1444,7 @@ func _answered(reply: Dictionary) -> void:
 	thread.append({"question": answer_said, "answer": answer_seen.seen()})
 	answer_rated = false
 	_show_up(course_shown)
-	answer_reachable = places.has(answer_target) or _first_step_hidden()
+	answer_reachable = places.has(answer_target) or _first_step_hidden() or _first_step_shared()
 	answer_can_show = answer_reachable
 	_show_answer(answer_text)
 	if not unchecked.is_empty():
@@ -1492,6 +1485,10 @@ func _brain_done(whole: String, problem: String) -> void:
 	brain_for = ""
 	if asked_for == "check":
 		_sign_in_checked(problem)
+		return
+	if asked_for == "pick":
+		var number := RegEx.create_from_string("\\d+").search(whole.strip_edges())
+		walk.picked(int(number.get_string()) if problem == "" and number else 0)
 		return
 	if asked_for == "next":
 		if walk_ask != ALONE:
@@ -1604,6 +1601,11 @@ func _show_me() -> void:
 		walk.begin(answer_plan, answer_closing)
 	if answer_ask != ALONE:
 		app.tell_shown(answer_ask)
+
+
+# The plan's first click names a thing two things on screen share: the pick-one question says which.
+func _first_step_shared() -> bool:
+	return answer_plan.size() > 0 and walk._same_named(str(answer_plan[0].get("id", "")), "").size() > 1
 
 
 # The plan's first click is somewhere he can be led to: a menu, another tab, a folded section.

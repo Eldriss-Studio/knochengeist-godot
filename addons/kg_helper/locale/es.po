@@ -283,6 +283,12 @@ msgstr "Eso no funcionó. Inténtalo de nuevo, o abre Mostrar registro en el men
 msgid "That didn't work. Try again."
 msgstr "Eso no funcionó. Inténtalo de nuevo."
 
+msgid "The %s property is still empty. Ask me again with %s."
+msgstr "La propiedad %s sigue vacía. Pregúntame de nuevo con %s."
+
+msgid "The %s property is still empty. I'll look for the next click."
+msgstr "La propiedad %s sigue vacía. Voy a buscar el próximo clic."
+
 msgid "The 5-hour window"
 msgstr "La ventana de 5 horas"
 

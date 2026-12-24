@@ -120,8 +120,12 @@ static func _line_place(code: CodeEdit, line: int) -> Callable:
 
 
 static func _same(a: String, b: String) -> bool:
-	var tidy := func(s: String) -> String: return Screen.in_a_step(s).to_lower().strip_edges().trim_suffix("…").trim_suffix(".").strip_edges()
-	return tidy.call(a) == tidy.call(b)
+	return _without_dots(a) == _without_dots(b)
+
+
+# "Load..." and "Load" are one name: a menu marks a choice that opens a window with dots a step rarely writes.
+static func _without_dots(name: String) -> String:
+	return Screen.in_a_step(name).to_lower().strip_edges().rstrip(".… ")
 
 
 # "menu:Scene > New Scene": the menu bar's Scene menu, and its New Scene item.

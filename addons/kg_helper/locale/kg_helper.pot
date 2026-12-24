@@ -672,6 +672,12 @@ msgstr ""
 msgid "That's it."
 msgstr ""
 
+msgid "The %s property is still empty. Ask me again with %s."
+msgstr ""
+
+msgid "The %s property is still empty. I'll look for the next click."
+msgstr ""
+
 msgid "The 5-hour window"
 msgstr ""
 

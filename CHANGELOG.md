@@ -2,6 +2,12 @@
 
 The helper's versions, newest first. The version is the one in `addons/kg_helper/plugin.cfg`.
 
+## Version 88
+
+- **Two things with one name:** When two buttons, rows or boxes on your screen share a name, Show me can now ring the one a step means. The Inspector's "Sprite2D" button is no longer mistaken for the 2D toolbar's "Sprite2D" menu, and each plugin's row in Project Settings > Plugins is found by its plugin's name instead of the "On" every row shares.
+- **Which one?** When a step names a button that appears twice in the same place, Cartridge asks your AI tool which one the step means before ringing it. If no answer comes within 10 seconds, the walk goes on as before.
+- **Show me can set sound and image files:** Show me can now walk you through putting a sound file on Stream or an image file on Texture. If the property is still empty at the end, Cartridge says so instead of saying you are done.
+
 ## Version 87
 
 - **Hints first with a course page too:** When a Knochengeist course page is running, Cartridge's answers now start with a hint, as they already do without the course page. Press "Another hint" for a sharper one, or "Tell me" for the full answer. The "Hints first" switch in Settings turns it off.
